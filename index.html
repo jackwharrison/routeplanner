@@ -4,185 +4,265 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Loop Runner – running route generator</title>
-<meta name="description" content="Generate running loops on paths and pavements, export GPX for Garmin.">
+<meta name="description" content="Three running loops from your door on paths and pavements. Export GPX to Garmin.">
 <meta name="theme-color" content="#0f172a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Loop Runner">
-<link rel="icon" id="favicon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" id="favicon" type="image/png" sizes="64x64" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAOEUlEQVR4AeRaCXgURRb+q7pnJqe5Q4AksARUDmH9vkVECCJ87qooCoh4geu1HqyKxFvxBl0WUdFdXQV15VAQFfFcEEXCTTgEDIhyJAQhCSTMJJmzu2tfTTKTmWQmyYRDDf11TVW99+rV+1+9OroSjhY8KR1zh6Zn5b6QlpWbn56duzs9a1B1evYg8ZtKXptyd3ttzBo0LbXjgAtaAA1NOGCwSqBvJ4UHFIV9DcYmMsYGAqwLGGLxW3u8NrEuXhsZ8riifCNtT80e+DdgsBrOXB6CwVOzcq9OyzIKwdhrpLBDCJnfBUnazsH/k5al/5CWPXA0Gc0oBb2NHJCWNWg0Ed9iDN2CJH/HFcbY6Uywd1Kycoc3hEFY60npmbmjADGPRj66ntpGSozFENiPaIDHBCIiWm2VwPcGw2zylp9Wy2k7vxIbg3g7rcOgs32ofGAVWg7fA2Ntb+R9SH05YWQK3qWqQglc/tBqfyvAeuBUeRh61WIGeGrqgHjC/TSlU+tleCo5ud9pnEXzURT6aacWeomWpSux5pFyCgyW1VMxMbBzpQM6n2jwSXHAhWcz3D9Swdw8E5Y9Y8LGF03Y84YZpbMt+PF1Mza8YMI3z5qw4EEVD45SkNuTwWI6sZYJiDM5YzghDhh3gYK371a9QHe+ZsGciWbkDTIwJMaBHpVVaL/biqiCCujLjyB+SyU67rOhe0UVck0OTDzfwMKHzCh+y0K5CaPOYzghD0MGB1gGjuMzgoJq3TQT/nmTioszPOhQUg192WFo8w9C//oIjM02GLvsEPucEL+4IUoplbgg9jq8dGNLFbQlR6AtOgR9dQVyh4zHvyfkYPsrJjw8WkHqacfRWMJODoDleKiUIf7tZBNeH29Cp2oHtE9LCUAljB9rIA57Iu/CRQFaTt8wOZcCvV9CclVn3NNfx5qpJtx8oTQ7cpUNW1BcJRwXTU9co3pDvLtGwD8rg15gA+xGw/4irrOeuYBKC0F0PJQxr8GoGYDYrVZMuYp714uzOkesEg1b8IaESOtyYbvzEgX6igroGwh4jd5YRaICnhMD5ZwEqBelQR3TPjgNTyd6KpQhyeB/jAfLpKA0M/A+Q+F/yBHKuClgfW6F9lU5ejAXFj9mxjndaBz9QpEXeORN6luMH6bgvhEqgT8CcdBVz5AlOmjy02OgEjj7wFSsj4/Hm7ssuO9DgZFT3BhRl0b/w4073jbwyCfAjDUK1gly1IBkqCMywM7oBZRshLF6PowFU6DPuAXGd+8BND30NUcRVWzH/AdMx+SEVjtAzsPHrybwtFCJg24J2Z/4GbFQL0tHScd43PaWjm63e3D5sx5MmqNh9rcGVu0QWF2XVmwX+GiNgVlLDUz5QMcVkz3IvskF6Zi502+AfcdD4NosoOIziB/XAbbD/n6MTTZE7a85Jie0ygFd2zNMGWeCvrYSYn/wyCvnJcLaNR55cwz0zfNg0VrhN7ilBRetmdIxE2dp6H6HC0/M9cCZQ079SypwGoVWgCJjU5XXCe9MMCE2KvK+WuWACcM5bWN2iCInAh+lfyKOJkVhBI3inOVGIKvVZaeH4fWvDPS/342leznUoSlAkorARzohRdeQd3kwPVAmXDliB2TSIIweSKG/syZIp1zgqlIsXvA7SiIfiSBlISqHKoHrp2tYuAFQByc3coK+1Ybxl6qQ9oVoHpbEw3LCMCZcpkCUU9hbNb8E62gB+0MMHp+n40SA93dEhfGv1zlhYBLV6l9xiA5UZJdcl+qpzZcicoA8hY0dotLhxh6kmXeNRclhA++tOD5hH6Q8REU6YX8NB+8eG8Q1tthweT8FUaaWR2BEDuh3Bu25HgPiQMDcj+N0oLRg6kch9v8g845vZepHGjkgDrCQTXWqRQVFpV3HWZ3raXWssBkPywnB6JlFi18ldRLA49nRKC4zMD//5Iy+r+tP1tEomzjk9PPRZC6qNPTqpMhiixJvkVSdUI9sulKsDN7zWZIJy384ueClOXKr3LrXADuNjsqS4EvVGs7qdIIioIc3AmiT9nVGuXTAtr1U+BXezXvIAfHBW5+o1ikCToADos0CndJlBAQ4wEQdxar4nkbiV8APm4N6VcgGyvwvzYxILlJaPAWi6OPE24mHevAW6Mdc29xqD6AR+WS96QkEnha9oP5iOIrKWm5PLYIgDaErldWAnT5CAldduHSvcEo8GeItndyfdokUkc5aG3w9M4rIonJfrfm8xQ6QqvYfFmCWgBVWbgiagaR4yT356cxM+kMeLXqBPbNYhXYl4Sc1V4jMAdKzlgZNXPTR060BrblejwO//5kMGUm0LdN1WpA6csC+ciOI1FQlIsuLywVFQHATcciFqwYEREVTvR1HXt4VKh3IaBV0C79W1t4Cp2BYVVhP8zPDFILRhBHykT8vMMDaWXxVb67vqEGHFIbz6RrbSzgJP/KWOLcnh76VFqaA/ninaHy50aC1KoDYTDEiB6wsNFCkmgEKM79eugITJQ6MGaSgV89usFiI72fWF0xcIDteoE+aQN8Mgf4dBAZl1iZZljTJyyIZKVvfMrjUh465k8ea6HbZCtjkIlTHVxnkqXDh6uBFsY4bNovIAVLLnOU65I2PLHtT+xy4+j6PUQ8tw7IvZqJ411LMnTMVXXOyoTAgI6YW9HkdgC6J9BUbRf4zAXIt5cSXSZZjiUZXCcghGSnbJ1WgHbXlrD6cR/bnWPKMGQnF1d4rdG//dT+8Vxw27gO+3lIvX8dqMovYAXPpooN3iQboEMT6DoP62CJsSUvEpN3v4MbCad48umccVn0zG3dfNwRnyvsLAk1/gGnSkECmlE2iLrpT27PTgX45wKeTTHjtztqRN7ZVB4rTtDTToMRhwsyAQ1qQRPgKD88Kzamgvr/YLKAMzgG7ZhLePPA5riucinml32LF0W3efNzOqZhZ8gXuenQiEpKTQytqhto+DRhxvoJX6Kpr8ZMW/AkOaItLG428HAilXyKmfqhh14FmlIZgR+wAqePJ9zS4ul8Ct8rxfNECSWqUniueD8Wi4o2XLsaM+8yYdLMJE69TcftIFWMvUTF6qOJP116k4ha6zrp7jAkP3WDC9AlmvDTejDGne9C5yArtw4M05+nK3WEg6KFTnzokBfPWC7ywKLK579PTKgcUlQGbyrqi2Fnu0xMyL3aUQdRkIXW3DT2cdvQ1OzE41Y1hXTSM6mX40/A/aBia5ER/VoPeFTZkbK2A9jH9ZWm9FULu81pj9SzDDJUuSWfkM9w7s3XgpdZWOUA2LK00YLRkvaHbM7HHAWM7LVx0g6uvs0LPr6Q/ilbUp9WVNMJVMGhLFcVOiCNNzOUEFcqARCjnp+Dh9w1MXtB68BJHqx2wvfBnZFpookotYVJ2VDpEcWEYbgRkBWAdLJBX7vIvS4UuM+592YX/fm3gWJ9WO2D+wq8A+jJ8IHt0SBsezr4KJk2Dsf6zkPxmiRYGRruNMjAR6pXtoeQmY6duxlMzXZj0hhu/lArkJLYkBJvuqdUOKC+vwKTHpuO2zEvxbs8HcG27C5Cb2Mubz6b6LZnDoOx9FeolNFcvTqVdIzk4ETClbwJ47zjv3wOVcxO8fPWiVKhXtKOUAU/vBKyvNOOVBW7c9IwTd73owL/+V4X8vTUop4+g9nQnGqMemxNa7QDp1+0rlmDyvXk4C5l4JueveKfH/d68F9Wvv+Z2ZFy4AH9+pBL3zHPi+eVaUFpcpGAXt2B/YgyK4qJRqFuw4bCC734GHWd1LFjqwRsfe/BZvob87zWs2ePE+v0OOHUBlyZQQKfPTQccdLo8tmnQrAPcLgc8nuB7QAk+LUYgmQ44WzdswK3DLsPfR4/BY7fdgXGXXYmuZ1yAxUvXwe4E1u7U8PYSJ56bbw9KY6dZMfzpo5j1qRuf5utYtl7H2m0Gvv9J4KdigUNHake2wqFhxW47DlgbL4xlFAVbD9TALFzSpIiTrnlq/08wVEvD0OGoqYYU0txOOO1VQY5Io5NaYLvygwexJH8zFq3ZDSeNUCAvXPngUQOvLq3Gmp8aA7DTV97CdXbMXmmHLIfTQQEBq91F9lXD0DWEk/PRJS434XEQHjm4ISPA4yGFDvmnr/rwEkIg0BEpNPo+pW6yomC/HTvLGgPxyYTLNdrFPt/sxFvLq1FVd9DZccCNl7+0YUtR41EPp0cIAy46a7hdtI2G2J81imInYXJR0qkMwiN1BTlAGKTEYSegLjDJDZEENZSOWLm3GiVWNyodOlbJRamGkISQbylpT5mOGV9VYc7KGsxd5UCNq6Utg+V0zQ2nowq6xwNd1yFH2VFtg4dGXVBUB0vDOwW8Xem6Bw4HhZER4tjVsBXV7bQFbjvowtoie4tDnpo1+TpowHf+0rL+m1RETLfbAbezBjrN8/Cj6XWAOOR2SmFHWDnS1zZfxtzc5XTEydFvmwibRsUYc3BhiNKmxdoulzG+l5MX5rVdiE0joz3uVW4tL5gCCoWmRdsgl3FnVXnBLLkNCq6oL7dBiE1C4orykhSQDoC1dMMjp1QU0OgT5of9DqCCoMXgxtrTN9Xa8Csxcs6v90H0RoCsWMs3zaepMF2W22qSp1hFUaZZywo+9GH0O0ASbGUFeZybp0gvyXpbShITV9WnrWUb7w/EFeQAybCWr3+UM/UaKtPBlH7bxutRuHKVrWzjEw3hNHKAFLAdLni/6siWeKaoc6hO2yX9/j5fgyvKPInFWr7xg1AQQjqgTtBlKysYS40VxtSJnKsFYJwu5xl97cuAqpP6lTNf9wLSJqaRjVamKGsZV++StlPIX0cy3g8+yhu9/wcAAP//4/DA8gAAAAZJREFUAwBMn5Vs2d0gCgAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
   :root{
-    --bg:#0f172a; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
-    --accent:#f97316; --accent-ink:#fff; --good:#16a34a; --warn:#d97706; --bad:#dc2626; --soft:#f1f5f9;
-    --radius:12px;
+    --bg:#f4f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f1f5f9;
+    --accent:#f97316; --accent-dark:#c2410c; --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --o0:#f97316; --o1:#2563eb; --o2:#9333ea;
+    --r:16px;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-  #app{display:flex;height:100%;height:100dvh}
-  #panel{width:390px;flex:none;background:var(--panel);overflow-y:auto;padding:18px 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-  #mapwrap{flex:1;position:relative}
-  #map{position:absolute;inset:0}
-  header h1{margin:0;font-size:22px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
-  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-  .sec{display:flex;flex-direction:column;gap:8px}
-  .lab{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
-  .lab b{font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0}
-  .row{display:flex;gap:8px}
-  input[type=text]{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
-  input[type=range]{width:100%;accent-color:var(--accent)}
-  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 12px;font-size:14px;font-weight:600}
-  button:hover{background:var(--soft)}
-  button:disabled{opacity:.5;cursor:default}
-  button[hidden]{display:none!important}
-  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:16px;padding:13px}
-  button.primary:hover{filter:brightness(.95)}
-  button.dark{background:var(--bg);border-color:var(--bg);color:#fff}
-  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  .seg button{border:0;border-radius:0;border-right:1px solid var(--line);font-weight:500;padding:9px 6px}
-  .seg button:last-child{border-right:0}
-  .seg button.on{background:var(--bg);color:#fff}
-  .tog{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:2px 0}
-  .tog small{display:block;color:var(--muted);font-size:12px}
-  .tog input{width:20px;height:20px;accent-color:var(--accent);flex:none}
-  .hint{font-size:12px;color:var(--muted)}
-  #status{font-size:13px;color:var(--muted);min-height:18px}
-  #status.err{color:var(--bad)}
-  .bar{height:4px;background:var(--soft);border-radius:4px;overflow:hidden;display:none}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button[hidden],[hidden]{display:none!important}
+  button:disabled{opacity:.55;cursor:default}
+  :focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+
+  /* ---------- mobile-first layout ---------- */
+  .layout{display:flex;flex-direction:column;gap:12px;
+    padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .controls,.results{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 0 0 1px rgba(15,23,42,.04)}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand img{width:34px;height:34px;border-radius:9px;flex:none}
+  .brand h1{margin:0;font-size:21px;letter-spacing:-.02em;white-space:nowrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 14px;font-size:14px;font-weight:700;min-height:40px}
+
+  .startrow{display:flex;gap:8px}
+  input[type=text]{flex:1;min-width:0;height:46px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+  .btn{height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:650;font-size:15px}
+  .btn:active{background:var(--soft)}
+  .wide{width:100%}
+  .hint{font-size:13px;color:var(--muted)}
+  .stack{display:flex;flex-direction:column;gap:10px}
+
+  .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .lab output{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.01em;text-transform:none;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--accent)}
+  .quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
+  .quick::-webkit-scrollbar{display:none}
+  .quick button{flex:1 0 auto;min-width:54px;height:36px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:650}
+  .quick button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  .primary{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:18px;font-weight:800;letter-spacing:.01em;
+    box-shadow:0 4px 0 var(--accent-dark);transition:transform .06s}
+  .primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--accent-dark)}
+  .bar{height:4px;background:var(--soft);border-radius:4px;overflow:hidden}
   .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-  #results{display:none;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .stat{background:var(--soft);border-radius:10px;padding:8px 10px}
-  .stat span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-  .stat b{font-size:17px}
-  .stat.big{grid-column:span 3;display:flex;justify-content:space-between;align-items:center;background:var(--bg);color:#fff}
-  .stat.big span{color:#94a3b8}
-  .stat.big b{font-size:24px}
-  #chartwrap{position:relative}
-  #chart{width:100%;height:140px;display:block;background:var(--soft);border-radius:10px;touch-action:none}
-  #chartTip{position:absolute;top:6px;right:8px;font-size:12px;background:rgba(15,23,42,.85);color:#fff;padding:3px 7px;border-radius:6px;pointer-events:none;display:none}
-  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--soft)}
+  #status{font-size:14px;color:var(--muted);min-height:0}
+  #status:empty{display:none}
+  #status.err{color:var(--bad)}
+
+  /* preferences (collapsed by default) */
+  details.prefs summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:28px}
+  details.prefs summary::-webkit-details-marker{display:none}
+  details.prefs summary b{font-size:15px}
+  details.prefs summary .hint{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  details.prefs summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+  details.prefs[open] summary::after{transform:rotate(225deg);margin-top:4px}
+  details.prefs .stack{margin-top:14px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+  .seg button{border:0;background:transparent;border-radius:9px;height:40px;font-size:15px;font-weight:600;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.15)}
+  .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:15px}
+  .tog small{display:block;color:var(--muted);font-size:12.5px}
+  .tog input{appearance:none;flex:none;width:46px;height:28px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .15s;cursor:pointer;margin:0}
+  .tog input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+  .tog input:checked{background:var(--accent)}
+  .tog input:checked::after{left:21px}
+  .tog input:disabled{opacity:.4}
+  .pacerow{display:flex;align-items:center;gap:10px}
+  .pacerow input{flex:0 0 92px;text-align:center}
+
+  /* map */
+  #mapwrap{position:relative;height:50vh;height:50svh;min-height:280px;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(15,23,42,.08)}
+  #map{position:absolute;inset:0;background:#e5e7eb}
+  #locBtn{position:absolute;z-index:500;right:10px;bottom:22px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  #mapHint{position:absolute;z-index:500;left:50%;top:10px;transform:translateX(-50%);background:rgba(15,23,42,.85);color:#fff;font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+
+  /* three options */
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .opt{position:relative;text-align:left;border:2px solid transparent;background:var(--card);border-radius:14px;padding:10px 10px 10px 12px;
+    box-shadow:0 1px 2px rgba(15,23,42,.06),0 0 0 1px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden}
+  .opt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+  .opt[aria-pressed=true]{border-color:var(--c);box-shadow:0 4px 14px rgba(15,23,42,.12)}
+  .opt .on{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+  .opt .km{font-size:19px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .opt .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .opt .badge{margin-top:5px;align-self:flex-start;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+  .routehead{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}
+  .routehead .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .routehead h2{margin:0;font-size:18px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:var(--soft);border-radius:12px;padding:9px 12px}
+  .stat span{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .stat b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .minor{font-size:13px;color:var(--muted);margin:8px 2px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{font-size:12.5px;padding:4px 9px;border-radius:999px;background:var(--soft)}
   .chip.good{background:#dcfce7;color:#166534}.chip.warn{background:#fef3c7;color:#92400e}.chip.bad{background:#fee2e2;color:#991b1b}
-  details{font-size:13px}
-  details summary{cursor:pointer;font-weight:600;padding:4px 0}
-  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-  th,td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+  #chartwrap{position:relative;margin-top:12px}
+  #chart{width:100%;height:130px;display:block;background:var(--soft);border-radius:12px;touch-action:pan-y}
+  #chartTip{position:absolute;top:6px;right:8px;font-size:12px;background:rgba(15,23,42,.85);color:#fff;padding:3px 7px;border-radius:6px;pointer-events:none}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .garmin{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:17px;font-weight:800}
+  .garmin svg{flex:none}
+  .actions .btn{display:flex;align-items:center;justify-content:center;gap:6px}
+  details.splits{margin-top:12px;font-size:14px}
+  details.splits summary{cursor:pointer;font-weight:650;padding:6px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line)}
   th:first-child,td:first-child{text-align:left}
-  footer{margin-top:auto;font-size:11px;color:var(--muted);line-height:1.5}
+  th{font-size:12px;color:var(--muted);font-weight:700}
+
+  footer{font-size:11.5px;color:var(--muted);line-height:1.5;padding:0 4px}
   footer a{color:inherit}
-  .kmIcon{background:#fff;border:2px solid var(--bg);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font:700 11px system-ui;color:var(--bg)}
+
+  /* map icons */
+  .kmIcon{background:#fff;border:2px solid var(--c,#0f172a);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font:700 11px system-ui;color:#0f172a}
   .arrowIcon{color:#fff;font-size:13px;line-height:16px;text-align:center;text-shadow:0 0 3px #000}
   .xIcon{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
-  .startIcon{width:20px;height:20px;border-radius:50%;background:var(--good);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-  #locBtn{position:absolute;z-index:500;right:10px;bottom:24px;background:#fff;border-radius:50%;width:44px;height:44px;padding:0;font-size:20px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-  @media (max-width:760px){
-    #app{flex-direction:column-reverse}
-    #panel{width:100%;flex:1 1 auto;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
-    #mapwrap{flex:0 0 46vh;flex:0 0 46dvh}
-    header p{display:none}
+  .startIcon{width:22px;height:22px;border-radius:50%;background:var(--good);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+  /* bottom sheet + toast */
+  .scrim{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2000;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+  .sheet h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:10px}
+  .sheet ol{margin:0 0 14px;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+  .sheet label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:14px}
+  #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2100;background:var(--ink);color:#fff;
+    padding:11px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
+  /* ---------- larger screens: controls left, sticky map right ---------- */
+  @media (min-width:960px){
+    .layout{display:grid;grid-template-columns:420px 1fr;grid-template-rows:auto auto 1fr;gap:0 16px;padding:0 0 0 16px;min-height:100vh}
+    .controls{grid-column:1;grid-row:1;padding-top:16px}
+    .results{grid-column:1;grid-row:2;padding-top:12px}
+    footer{grid-column:1;grid-row:3;padding:16px 4px}
+    #mapwrap{grid-column:2;grid-row:1/4;position:sticky;top:0;height:100vh;border-radius:0;box-shadow:none}
   }
 </style>
 </head>
 <body>
-<div id="app">
-  <aside id="panel">
-    <header>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <h1>🏃 Loop Runner</h1>
-        <button id="installBtn" class="dark" hidden style="padding:8px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Install app</button>
-      </div>
-      <div id="installHelp" class="hint" style="display:none;margin-top:6px"></div>
-      <p>Running loops on paths &amp; pavements — export GPX to Garmin Connect.</p>
+<div class="layout">
+
+  <section class="controls">
+    <header class="top">
+      <div class="brand"><img src="data:image/png;base64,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" alt=""><h1>Loop Runner</h1></div>
+      <button id="installBtn" class="pill" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Install app</button>
     </header>
+    <div id="installHelp" class="hint" hidden></div>
 
-    <div class="sec">
-      <div class="lab">Start</div>
-      <div class="row">
-        <input id="q" type="text" placeholder="Search a place or postcode" autocomplete="off">
-        <button id="searchBtn">Go</button>
+    <div class="card stack">
+      <div class="startrow">
+        <input id="q" type="text" placeholder="Start: search a place or postcode" autocomplete="off" enterkeyhint="search">
+        <button id="searchBtn" class="btn">Go</button>
       </div>
-      <div class="row">
-        <button id="gpsBtn" style="flex:1">📍 Use my location</button>
+      <button id="gpsBtn" class="btn wide">📍 Use my location</button>
+      <div class="hint" id="startHint">…or tap the map to drop a start pin.</div>
+
+      <div class="lab">Distance <output id="distVal">10 km</output></div>
+      <input id="dist" type="range" min="2" max="30" step="0.5" value="10" aria-label="Distance in km">
+      <div class="quick" id="quick">
+        <button data-k="5">5k</button><button data-k="8">8k</button><button data-k="10">10k</button><button data-k="15">15k</button><button data-k="21">21k</button>
       </div>
-      <div class="hint" id="startHint">…or tap the map to set the start point.</div>
+
+      <button id="genBtn" class="primary">Find 3 loops</button>
+      <div class="bar" id="bar" hidden><i></i></div>
+      <div id="status" aria-live="polite"></div>
     </div>
 
-    <div class="sec">
-      <div class="lab">Distance <b id="distVal">10 km</b></div>
-      <input id="dist" type="range" min="2" max="30" step="0.5" value="10">
-    </div>
-
-    <div class="sec">
-      <div class="lab">Terrain</div>
-      <div class="seg" data-pref="terrain">
-        <button data-v="flat">Flat</button><button data-v="any">Any</button><button data-v="hilly">Hilly</button>
+    <details class="card prefs" id="prefs">
+      <summary><b>Preferences</b><span class="hint" id="prefSummary"></span></summary>
+      <div class="stack">
+        <div class="lab">Terrain</div>
+        <div class="seg" data-pref="terrain"><button data-v="flat">Flat</button><button data-v="any">Any</button><button data-v="hilly">Hilly</button></div>
+        <div class="lab">Surface</div>
+        <div class="seg" data-pref="surface"><button data-v="paved">Paved</button><button data-v="any">Any</button><button data-v="trails">Trails</button></div>
+        <label class="tog"><span>Avoid crossing main roads<small>A/B roads (primary, secondary, trunk)</small></span><input type="checkbox" id="avoidMain"></label>
+        <label class="tog"><span>Zebra &amp; light crossings OK<small>Mapped pedestrian crossings are allowed</small></span><input type="checkbox" id="allowSafe"></label>
+        <label class="tog"><span>Prefer lit routes<small>For dark-evening runs</small></span><input type="checkbox" id="lit"></label>
+        <label class="tog"><span>Avoid steps</span><input type="checkbox" id="avoidSteps"></label>
+        <div class="lab">Flat-equivalent pace (GAP)</div>
+        <div class="pacerow"><input id="pace" type="text" value="5:00" inputmode="decimal" aria-label="Pace per km"><span class="hint">min/km — time estimates adjust for hills</span></div>
       </div>
-    </div>
+    </details>
+  </section>
 
-    <div class="sec">
-      <div class="lab">Surface</div>
-      <div class="seg" data-pref="surface">
-        <button data-v="paved">Paved</button><button data-v="any">Any</button><button data-v="trails">Trails</button>
-      </div>
-    </div>
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div id="mapHint">Tap the map to set your start</div>
+    <button id="locBtn" title="Centre on me" aria-label="Centre on my location">◎</button>
+  </div>
 
-    <div class="sec">
-      <label class="tog"><span>Avoid crossing main roads<small>A/B roads (primary, secondary, trunk)</small></span><input type="checkbox" id="avoidMain"></label>
-      <label class="tog"><span>…but allow zebra / light crossings<small>Mapped pedestrian crossings are OK</small></span><input type="checkbox" id="allowSafe"></label>
-      <label class="tog"><span>Prefer lit routes<small>For dark-evening runs</small></span><input type="checkbox" id="lit"></label>
-      <label class="tog"><span>Avoid steps</span><input type="checkbox" id="avoidSteps"></label>
-    </div>
-
-    <div class="sec">
-      <div class="lab">Flat-equivalent pace (GAP)</div>
-      <div class="row" style="align-items:center">
-        <input id="pace" type="text" value="5:00" inputmode="numeric" style="max-width:90px;text-align:center"><span class="hint">min/km — time estimate adjusts for hills</span>
-      </div>
-    </div>
-
-    <button id="genBtn" class="primary">Generate route</button>
-    <div class="bar" id="bar"><i></i></div>
-    <div id="status"></div>
-
-    <section id="results">
+  <section class="results" id="results" hidden>
+    <div class="opts" id="opts" role="group" aria-label="Route options"></div>
+    <div class="card">
+      <div class="routehead"><span class="dot" id="rDot"></span><h2 id="rName">–</h2></div>
       <div class="stats">
-        <div class="stat big"><div><span>Distance</span><b id="sDist">–</b></div><div style="text-align:right"><span>Est. time @ GAP</span><b id="sTime">–</b></div></div>
+        <div class="stat"><span>Distance</span><b id="sDist">–</b></div>
+        <div class="stat"><span>Time @ GAP</span><b id="sTime">–</b></div>
         <div class="stat"><span>Ascent</span><b id="sUp">–</b></div>
-        <div class="stat"><span>Descent</span><b id="sDown">–</b></div>
         <div class="stat"><span>Avg pace</span><b id="sPace">–</b></div>
-        <div class="stat"><span>Min elev</span><b id="sMin">–</b></div>
-        <div class="stat"><span>Max elev</span><b id="sMax">–</b></div>
-        <div class="stat"><span>Steepest</span><b id="sGrade">–</b></div>
       </div>
+      <div class="minor" id="minor"></div>
       <div class="chips" id="chips"></div>
-      <div id="chartwrap"><canvas id="chart"></canvas><div id="chartTip"></div></div>
-      <div class="btns">
-        <button id="gpxBtn" class="dark">⬇ Download GPX</button>
-        <button id="shareBtn">↗ Share / open in app</button>
-        <button id="nextBtn">↻ Another option</button>
-        <button id="revBtn">⇄ Reverse direction</button>
+      <div id="chartwrap"><canvas id="chart" aria-label="Elevation profile"></canvas><div id="chartTip" hidden></div></div>
+      <div class="actions">
+        <button id="garminBtn" class="garmin">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 2h6l1 4H8z"/><path d="M8 18l1 4h6l1-4"/><circle cx="12" cy="12" r="6.2"/><path d="M12 9v3l2 1.5"/><path d="M18.6 10.5h1"/></svg>
+          Open in Garmin</button>
+        <button id="gpxBtn" class="btn">⬇ Download GPX</button>
+        <button id="revBtn" class="btn">⇄ Reverse</button>
       </div>
-      <details>
+      <details class="splits">
         <summary>Km splits</summary>
         <table id="splits"><thead><tr><th>Km</th><th>Up</th><th>Down</th><th>Split</th><th>Total</th></tr></thead><tbody></tbody></table>
       </details>
-      <div class="hint">To get it on your watch: Garmin Connect → Training &amp; Planning → Courses → Import → pick the GPX → Save → Send to Device.</div>
-    </section>
+    </div>
+    <button id="againBtn" class="btn wide">↻ Find 3 new loops</button>
+  </section>
 
-    <footer>
-      Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass API ·
-      Elevation: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Copernicus DEM) ·
-      Search: Nominatim. Routes are generated automatically — always use your judgement on the road.
-    </footer>
-  </aside>
-  <main id="mapwrap"><div id="map"></div><button id="locBtn" title="Centre on me">◎</button></main>
+  <footer>
+    Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass ·
+    Elevation <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Copernicus DEM) · Search: Nominatim.
+    Routes are generated automatically — use your judgement on the road.
+  </footer>
 </div>
+
+<div class="scrim" id="garminSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gsTitle">
+    <h3 id="gsTitle">Opening in Garmin Connect</h3>
+    <ol>
+      <li>Your route is downloading now.</li>
+      <li>Tap <b>Open</b> on the download message at the bottom of the screen (or open it from your notifications / Downloads).</li>
+      <li>Pick <b>Garmin Connect</b> and tap <b>Always</b> — next time it opens straight in Garmin.</li>
+      <li>In Garmin Connect, save the course, then <b>Send to Device</b>.</li>
+    </ol>
+    <label><input type="checkbox" id="gsHide"> Don’t show this again</label>
+    <button class="primary" id="gsOk">Got it</button>
+  </div>
+</div>
+<div id="toast" hidden></div>
 
 <script>
 /* ======================= CORE ENGINE (no DOM) ======================= */
@@ -545,6 +625,7 @@ function buildLoop(G, start, brg, r, nWp, prefs) {
 function analyseRoute(G, nodes, edges, prefs) {
   let length = 0, cost = 0, gain = 0, pathLen = 0, majorLen = 0, unpavedLen = 0, extra = 0;
   const seen = new Map();
+  const names = new Map();
   for (let i = 0; i < edges.length; i++) {
     const e = edges[i], L = G.elen[e], inf = G.einfo[e];
     length += L; cost += G.ecost[e];
@@ -552,6 +633,7 @@ function analyseRoute(G, nodes, edges, prefs) {
     if (inf.cls === 'path' || inf.cls === 'steps' || inf.hasSidewalk) pathLen += L;
     if (inf.major) majorLen += L;
     if (inf.unpaved) unpavedLen += L;
+    if (inf.name) names.set(inf.name, (names.get(inf.name) || 0) + L);
     const dz = G.elev[nodes[i + 1]] - G.elev[nodes[i]]; if (dz > 0) gain += dz;
   }
   const crossings = [];
@@ -575,6 +657,7 @@ function analyseRoute(G, nodes, edges, prefs) {
     overlap: length ? extra / length : 0,
     pathShare: length ? pathLen / length : 0, majorShare: length ? majorLen / length : 0, unpavedShare: length ? unpavedLen / length : 0,
     crossings: merged, coords: nodes.map(i => [G.lat[i], G.lon[i]]),
+    name: [...names].filter(([, l]) => l > 250).sort((x, y) => y[1] - x[1]).map(([n]) => n)[0] || '',
   };
 }
 
@@ -617,7 +700,7 @@ async function generateCandidates(G, start, L, prefs, opts = {}) {
   }
   out.sort((a, b) => a.score - b.score);
   const uniq = [];
-  for (const c of out) if (!uniq.some(u => jaccard(u, c) > 0.65)) uniq.push(c);
+  for (const c of out) if (!uniq.some(u => jaccard(u, c) > 0.5)) uniq.push(c);
   return uniq;
 }
 
@@ -759,44 +842,52 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('loopRunner.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('loopRunner.' + k, JSON.stringify(v)); } catch { } },
 };
-const state = { start: null, G: null, gBox: null, EG: null, cands: [], idx: 0, cur: null, busy: false };
+const OPT_COLORS = ['#f97316', '#2563eb', '#9333ea'];
+const OPT_NAMES = ['A', 'B', 'C'];
+const state = { start: null, G: null, gBox: null, EG: null, opts: [], sel: 0, busy: false };
 const prefs = Object.assign({ terrain: 'any', surface: 'any', avoidMain: true, allowSafe: true, lit: false, avoidSteps: false, dist: 10, pace: '5:00' }, store.get('prefs', {}));
+const isMobile = () => !window.matchMedia('(min-width:960px)').matches;
 
-const map = L.map('map', { zoomControl: true }).setView([51.505, -0.09], 13);
+const map = L.map('map', { zoomControl: !('ontouchstart' in window) }).setView([51.505, -0.09], 13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 let startMarker = null, hoverMarker = null;
 
+let toastTimer;
+function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, ms); }
 function setStatus(msg, err) { const s = $('#status'); s.textContent = msg || ''; s.className = err ? 'err' : ''; }
-function setProgress(p) { const b = $('#bar'); if (p == null) { b.style.display = 'none'; return; } b.style.display = 'block'; b.firstElementChild.style.width = Math.round(p * 100) + '%'; }
+function setProgress(p) { const b = $('#bar'); if (p == null) { b.hidden = true; return; } b.hidden = false; b.firstElementChild.style.width = Math.round(p * 100) + '%'; }
 
+/* ---------- start point ---------- */
 function setStart(lat, lon, label, fly = true) {
   state.start = [lat, lon];
   store.set('start', state.start);
   if (!startMarker) {
-    startMarker = L.marker([lat, lon], { draggable: true, icon: L.divIcon({ className: '', html: '<div class="startIcon"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }) }).addTo(map);
+    startMarker = L.marker([lat, lon], { draggable: true, icon: L.divIcon({ className: '', html: '<div class="startIcon"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
     startMarker.on('dragend', () => { const p = startMarker.getLatLng(); setStart(p.lat, p.lng, 'Dropped pin', false); });
   } else startMarker.setLatLng([lat, lon]);
-  $('#startHint').textContent = `Start: ${label || `${lat.toFixed(5)}, ${lon.toFixed(5)}`} — drag the green pin to adjust.`;
+  $('#startHint').textContent = `Start: ${label || `${lat.toFixed(5)}, ${lon.toFixed(5)}`} · drag the green pin to adjust`;
+  $('#mapHint').hidden = true;
   if (fly) map.setView([lat, lon], Math.max(map.getZoom(), 15));
 }
 map.on('click', e => { if (!state.busy) setStart(e.latlng.lat, e.latlng.lng, 'Map point', false); });
 
-function locate(andGenerate) {
-  if (!navigator.geolocation) { setStatus('Location is not available in this browser.', true); return; }
+function locate(then) {
+  if (!navigator.geolocation) { setStatus('Location isn’t available in this browser.', true); return; }
   setStatus('Finding your location…');
   navigator.geolocation.getCurrentPosition(p => {
-    setStart(p.coords.latitude, p.coords.longitude, `Your location (±${Math.round(p.coords.accuracy)} m)`);
+    setStart(p.coords.latitude, p.coords.longitude, `your location (±${Math.round(p.coords.accuracy)} m)`);
     setStatus('');
-    if (andGenerate) generate();
-  }, err => setStatus(err.code === 1 ? 'Location permission denied — search or tap the map instead.' : 'Could not get your location.', true),
+    if (then) then();
+  }, err => setStatus(err.code === 1 ? 'Location permission denied — search or tap the map instead.' : 'Couldn’t get your location.', true),
   { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
-$('#gpsBtn').onclick = () => locate(false);
-$('#locBtn').onclick = () => locate(false);
+$('#gpsBtn').onclick = () => locate();
+$('#locBtn').onclick = () => locate();
 
 async function search() {
   const q = $('#q').value.trim(); if (!q) return;
+  $('#q').blur();
   setStatus('Searching…');
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': navigator.language || 'en' } });
@@ -809,10 +900,20 @@ async function search() {
 $('#searchBtn').onclick = search;
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
 
-/* controls */
+/* ---------- controls ---------- */
+function savePrefs() { store.set('prefs', prefs); paintPrefSummary(); }
+function paintPrefSummary() {
+  const t = { flat: 'Flat', any: 'Any terrain', hilly: 'Hilly' }[prefs.terrain], s = { paved: 'Paved', any: 'Any surface', trails: 'Trails' }[prefs.surface];
+  const bits = [t, s];
+  if (prefs.avoidMain) bits.push('avoid main roads');
+  if (prefs.lit) bits.push('lit');
+  if (prefs.avoidSteps) bits.push('no steps');
+  bits.push(prefs.pace + '/km');
+  $('#prefSummary').textContent = bits.join(' · ');
+}
 function bindSeg(name) {
   const seg = document.querySelector(`.seg[data-pref="${name}"]`);
-  const paint = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs[name]));
+  const paint = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === prefs[name]));
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs[name] = b.dataset.v; paint(); savePrefs(); });
   paint();
 }
@@ -822,23 +923,30 @@ for (const id of ['avoidMain', 'allowSafe', 'lit', 'avoidSteps']) {
   el.onchange = () => { prefs[id] = el.checked; $('#allowSafe').disabled = !prefs.avoidMain; savePrefs(); };
 }
 $('#allowSafe').disabled = !prefs.avoidMain;
-$('#dist').value = prefs.dist; $('#distVal').textContent = prefs.dist + ' km';
-$('#dist').oninput = () => { prefs.dist = +$('#dist').value; $('#distVal').textContent = prefs.dist + ' km'; savePrefs(); };
+function paintDist() {
+  $('#dist').value = prefs.dist; $('#distVal').textContent = prefs.dist + ' km';
+  document.querySelectorAll('#quick button').forEach(b => b.classList.toggle('on', +b.dataset.k === +prefs.dist));
+}
+$('#dist').oninput = () => { prefs.dist = +$('#dist').value; paintDist(); savePrefs(); };
+$('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs.dist = +b.dataset.k; paintDist(); savePrefs(); };
+paintDist();
 $('#pace').value = prefs.pace;
 $('#pace').onchange = () => {
   if (parsePace($('#pace').value) == null) { $('#pace').value = prefs.pace; return; }
-  prefs.pace = $('#pace').value; savePrefs(); if (state.cur && state.cur.profile) renderStats();
+  prefs.pace = $('#pace').value; savePrefs();
+  if (state.opts.length) { state.opts.forEach(computeStats); renderOptions(); renderSelected(); }
 };
-function savePrefs() { store.set('prefs', prefs); }
+paintPrefSummary();
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
+/* ---------- generation ---------- */
 async function ensureGraph(L) {
   const [la, lo] = state.start;
   const need = boxAround(la, lo, 0.32 * L + 500);
   if (state.G && boxContains(state.gBox, need)) return;
-  const fetchBox = boxAround(la, lo, 0.36 * L + 700); // a bit of slack so small changes reuse it
-  setStatus('Downloading paths & streets from OpenStreetMap…'); setProgress(0.05);
+  const fetchBox = boxAround(la, lo, 0.36 * L + 700);
+  setStatus('Downloading paths & streets…'); setProgress(0.05);
   const nx = 20, ny = 20;
   const elevP = fetchElevations(gridPoints(fetchBox, nx, ny)).then(v => makeElevGrid(fetchBox, nx, ny, v)).catch(() => null);
   const osm = await fetchOSM(fetchBox, b => setStatus(`Downloading paths & streets… ${(b / 1048576).toFixed(1)} MB`));
@@ -850,89 +958,144 @@ async function ensureGraph(L) {
   state.G = G; state.gBox = fetchBox; state.EG = EG;
 }
 
+async function addProfile(c) {
+  const step = Math.max(25, c.length / 450);
+  const rs = resample(c.coords, step);
+  let elev, approx = false;
+  try { elev = await fetchElevations(rs.pts.map(p => [p.lat, p.lon])); }
+  catch { elev = rs.pts.map(p => elevAt(state.EG, p.lat, p.lon)); approx = true; }
+  c.profile = { pts: rs.pts, dist: rs.pts.map(p => p.d), elev, cum: rs.cum, total: rs.total, approx };
+}
+function computeStats(c) { c.stats = profileStats(c.profile.dist, c.profile.elev, parsePace(prefs.pace) || 300); }
+
 async function generate() {
   if (state.busy) return;
-  if (!state.start) { setStatus('Set a start point first: use your location, search, or tap the map.', true); return; }
-  const pace = parsePace($('#pace').value);
-  if (!pace) { setStatus('Pace should look like 5:00', true); return; }
-  state.busy = true; $('#genBtn').disabled = true;
+  if (!state.start) {
+    // no start yet: use current location, then carry on
+    if (navigator.geolocation) { locate(generate); return; }
+    setStatus('Set a start point first: search, or tap the map.', true); return;
+  }
+  if (!parsePace(prefs.pace)) { setStatus('Pace should look like 5:00', true); return; }
+  state.busy = true; $('#genBtn').disabled = true; $('#againBtn').disabled = true;
   const L = prefs.dist * 1000;
   try {
     await ensureGraph(L);
     const G = state.G;
-    if (!G.hasElev && prefs.terrain !== 'any') setStatus('Elevation unavailable — ignoring terrain preference.');
     computeCosts(G, { ...prefs });
     const big = Math.max(...G.compSize);
     const start = nearestNode(G, state.start[0], state.start[1], 600, i => G.compSize[G.comp[i]] >= Math.min(500, big * 0.3));
     if (start < 0) throw new Error('No path or street within 600 m of the start point.');
     setStatus('Designing loops…'); setProgress(0.35); await tick();
-    const cands = await generateCandidates(G, start, L, { ...prefs }, { count: 8, tick, onProgress: p => setProgress(0.35 + p * 0.55) });
+    const cands = await generateCandidates(G, start, L, { ...prefs }, { count: 10, tick, onProgress: p => setProgress(0.35 + p * 0.5) });
     if (!cands.length) throw new Error("Couldn't make a loop of that length here — try another distance or start point.");
-    state.cands = cands; state.idx = 0;
-    await showCandidate(0);
-    setStatus(`${cands.length} route option${cands.length > 1 ? 's' : ''} found.`);
+    // prefer loops within ~7% of the asked distance, then the rest by score
+    const near = cands.filter(c => Math.abs(c.err) <= 0.07), far = cands.filter(c => Math.abs(c.err) > 0.07);
+    const picks = near.concat(far).slice(0, 3);
+    setStatus('Fetching elevation…'); setProgress(0.9);
+    await Promise.all(picks.map(addProfile));
+    picks.forEach(computeStats);
+    assignBadges(picks, L);
+    state.opts = picks; state.sel = 0;
+    $('#results').hidden = false;
+    renderOptions(); drawRoutes(true); renderSelected();
+    setStatus(picks.length < 3 ? `Only ${picks.length} distinct loop${picks.length > 1 ? 's' : ''} found here.` : '');
+    if (!G.hasElev && prefs.terrain !== 'any') setStatus('Elevation unavailable — terrain preference ignored.');
+    map.invalidateSize();
+    if (isMobile()) $('#mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     console.error(e); setStatus(e.message || String(e), true);
   } finally {
-    setProgress(null); state.busy = false; $('#genBtn').disabled = false;
+    setProgress(null); state.busy = false; $('#genBtn').disabled = false; $('#againBtn').disabled = false;
   }
 }
 $('#genBtn').onclick = generate;
+$('#againBtn').onclick = () => { if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' }); generate(); };
 
-async function showCandidate(i) {
-  const c = state.cands[i]; state.cur = c;
-  if (!c.profile) {
-    setStatus('Fetching elevation…');
-    const step = Math.max(25, c.length / 450);
-    const rs = resample(c.coords, step);
-    let elev, approx = false;
-    try { elev = await fetchElevations(rs.pts.map(p => [p.lat, p.lon])); }
-    catch { elev = rs.pts.map(p => elevAt(state.EG, p.lat, p.lon)); approx = true; }
-    c.profile = { pts: rs.pts, dist: rs.pts.map(p => p.d), elev, cum: rs.cum, total: rs.total, approx };
+/* one short badge per option, so the three are easy to tell apart */
+function assignBadges(opts, L) {
+  opts.forEach(o => o.badge = '');
+  const rules = [
+    prefs.terrain === 'hilly' ? ['Hilliest', o => -o.stats.up] : ['Flattest', o => o.stats.up],
+    ['Most paths', o => -o.pathShare],
+    ['Fewest crossings', o => o.crossings.filter(x => x.safe < 2).length + o.crossings.length * 0.01],
+    [`Closest to ${prefs.dist}k`, o => Math.abs(o.profile.total - L)],
+    ['Quietest', o => o.majorShare],
+  ];
+  for (const [label, key] of rules) {
+    const free = opts.filter(o => !o.badge); if (!free.length) break;
+    const vals = opts.map(key), best = Math.min(...vals);
+    if (vals.filter(v => v === best).length === opts.length) continue; // no difference
+    const o = opts[vals.indexOf(best)];
+    if (!o.badge) o.badge = label;
   }
-  drawRoute(); renderStats();
-  $('#results').style.display = 'flex';
-  $('#nextBtn').textContent = state.cands.length > 1 ? `↻ Another option (${i + 1}/${state.cands.length})` : '↻ Regenerate';
-  if (window.matchMedia('(max-width:760px)').matches) $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function drawRoute() {
-  const c = state.cur; routeLayer.clearLayers();
-  L.polyline(c.coords, { color: '#0f172a', weight: 8, opacity: .55 }).addTo(routeLayer);
-  L.polyline(c.coords, { color: '#f97316', weight: 5 }).addTo(routeLayer);
+function routeName(c, i) {
+  return c.name ? `Option ${OPT_NAMES[i]} · via ${c.name}` : `Option ${OPT_NAMES[i]} · ${(c.profile.total / 1000).toFixed(1)} km loop`;
+}
+
+function renderOptions() {
+  $('#opts').innerHTML = state.opts.map((c, i) => `
+    <button class="opt" style="--c:${OPT_COLORS[i]}" aria-pressed="${i === state.sel}" data-i="${i}">
+      <span class="on">Option ${OPT_NAMES[i]}</span>
+      <span class="km">${(c.profile.total / 1000).toFixed(1)} km</span>
+      <span class="sub">${fmtTime(c.stats.time)}</span>
+      <span class="sub">↑ ${Math.round(c.stats.up)} m</span>
+      ${c.badge ? `<span class="badge">${c.badge}</span>` : ''}
+    </button>`).join('');
+}
+$('#opts').onclick = e => { const b = e.target.closest('.opt'); if (b) select(+b.dataset.i); };
+function select(i) {
+  if (i === state.sel || !state.opts[i]) return;
+  state.sel = i;
+  document.querySelectorAll('.opt').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  drawRoutes(false); renderSelected();
+}
+
+function drawRoutes(fit) {
+  routeLayer.clearLayers();
+  const all = [];
+  // unselected first (underneath), thin; tap to select
+  state.opts.forEach((c, i) => {
+    all.push(...c.coords);
+    if (i === state.sel) return;
+    const hit = L.polyline(c.coords, { color: OPT_COLORS[i], weight: 18, opacity: 0 }).addTo(routeLayer);
+    L.polyline(c.coords, { color: OPT_COLORS[i], weight: 4, opacity: .55, dashArray: '1 7', lineCap: 'round', interactive: false }).addTo(routeLayer);
+    hit.on('click', ev => { L.DomEvent.stop(ev); select(i); });
+  });
+  const c = state.opts[state.sel], col = OPT_COLORS[state.sel];
+  L.polyline(c.coords, { color: '#0f172a', weight: 9, opacity: .45, interactive: false }).addTo(routeLayer);
+  L.polyline(c.coords, { color: col, weight: 5.5, interactive: false }).addTo(routeLayer);
   const P = c.profile;
-  const pointAt = d => { const pts = P.pts; let k = Math.min(pts.length - 1, Math.round(d / (P.total / (pts.length - 1)))); return pts[k]; };
+  const pointAt = d => { const pts = P.pts; const k = Math.min(pts.length - 1, Math.max(0, Math.round(d / (P.total / (pts.length - 1))))); return pts[k]; };
   for (let km = 1; km * 1000 < P.total - 150; km++) {
     const p = pointAt(km * 1000);
-    L.marker([p.lat, p.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="kmIcon">${km}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(routeLayer);
+    L.marker([p.lat, p.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="kmIcon" style="--c:${col}">${km}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(routeLayer);
   }
   for (let d = 500; d < P.total - 100; d += 1000) {
     const a = pointAt(d - 30), b = pointAt(d + 30), brg = bearing(a.lat, a.lon, b.lat, b.lon);
     L.marker([a.lat, a.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="arrowIcon" style="transform:rotate(${brg - 90}deg)">➤</div>`, iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(routeLayer);
   }
   for (const x of c.crossings) {
-    const col = x.safe >= 3 ? '#16a34a' : x.safe === 2 ? '#d97706' : '#dc2626';
+    const xc = x.safe >= 3 ? '#16a34a' : x.safe === 2 ? '#d97706' : '#dc2626';
     const label = x.safe >= 3 ? 'Crossing with lights' : x.safe === 2 ? 'Zebra / marked crossing' : 'Main road crossing (no mapped crossing)';
-    L.marker([x.lat, x.lon], { icon: L.divIcon({ className: '', html: `<div class="xIcon" style="background:${col}"></div>`, iconSize: [12, 12], iconAnchor: [6, 6] }) }).bindTooltip(label).addTo(routeLayer);
+    L.marker([x.lat, x.lon], { icon: L.divIcon({ className: '', html: `<div class="xIcon" style="background:${xc}"></div>`, iconSize: [12, 12], iconAnchor: [6, 6] }) }).bindTooltip(label).addTo(routeLayer);
   }
-  map.fitBounds(L.latLngBounds(c.coords), { padding: [30, 30] });
+  if (fit) map.fitBounds(L.latLngBounds(all), { padding: [24, 24] });
 }
 
-function renderStats() {
-  const c = state.cur, P = c.profile, pace = parsePace(prefs.pace) || 300;
-  const S = profileStats(P.dist, P.elev, pace); c.stats = S;
+function renderSelected() {
+  const c = state.opts[state.sel], P = c.profile, S = c.stats;
+  $('#rDot').style.background = OPT_COLORS[state.sel];
+  $('#rName').textContent = routeName(c, state.sel);
   $('#sDist').textContent = (P.total / 1000).toFixed(2) + ' km';
   $('#sTime').textContent = fmtTime(S.time);
   $('#sUp').textContent = Math.round(S.up) + ' m';
-  $('#sDown').textContent = Math.round(S.down) + ' m';
   $('#sPace').textContent = fmtTime(S.time / (P.total / 1000)) + '/km';
-  $('#sMin').textContent = Math.round(S.min) + ' m';
-  $('#sMax').textContent = Math.round(S.max) + ' m';
-  $('#sGrade').textContent = (S.maxGrade * 100).toFixed(1) + '%';
+  $('#minor').textContent = `Lowest ${Math.round(S.min)} m · Highest ${Math.round(S.max)} m · Steepest ${(Math.abs(S.maxGrade) * 100).toFixed(1)}% · Descent ${Math.round(S.down)} m`;
   const unsafe = c.crossings.filter(x => x.safe < 2).length, safe = c.crossings.length - unsafe;
-  const chips = [];
-  chips.push([`${Math.round(c.pathShare * 100)}% paths / mapped pavements`, 'good']);
-  if (c.majorShare > 0.02) chips.push([`${Math.round(c.majorShare * 100)}% alongside main roads`, 'warn']);
+  const chips = [[`${Math.round(c.pathShare * 100)}% paths / mapped pavements`, 'good']];
+  if (c.majorShare > 0.02) chips.push([`${Math.round(c.majorShare * 100)}% beside main roads`, 'warn']);
   chips.push(unsafe ? [`${unsafe} unmarked main-road crossing${unsafe > 1 ? 's' : ''}`, 'bad'] : ['No unmarked main-road crossings', 'good']);
   if (safe) chips.push([`${safe} zebra/light crossing${safe > 1 ? 's' : ''}`, '']);
   chips.push([c.overlap < 0.05 ? 'No doubling back' : `${Math.round(c.overlap * 100)}% repeated`, c.overlap < 0.05 ? 'good' : 'warn']);
@@ -943,12 +1106,13 @@ function renderStats() {
   drawChart();
 }
 
-/* elevation chart */
+/* ---------- elevation chart ---------- */
 const chart = $('#chart');
 function drawChart(hoverX) {
-  const c = state.cur; if (!c || !c.stats) return;
-  const P = c.profile, E = c.stats.elev, dpr = window.devicePixelRatio || 1;
+  const c = state.opts[state.sel]; if (!c || !c.stats || $('#results').hidden) return;
+  const P = c.profile, E = c.stats.elev, dpr = window.devicePixelRatio || 1, col = OPT_COLORS[state.sel];
   const w = chart.clientWidth, h = chart.clientHeight;
+  if (!w) return;
   chart.width = w * dpr; chart.height = h * dpr;
   const ctx = chart.getContext('2d'); ctx.scale(dpr, dpr);
   const pad = { l: 34, r: 8, t: 10, b: 18 };
@@ -963,14 +1127,14 @@ function drawChart(hoverX) {
   ctx.beginPath(); ctx.moveTo(X(0), Y(lo));
   P.dist.forEach((d, i) => ctx.lineTo(X(d), Y(E[i])));
   ctx.lineTo(X(P.total), Y(lo)); ctx.closePath();
-  const grad = ctx.createLinearGradient(0, pad.t, 0, h - pad.b); grad.addColorStop(0, 'rgba(249,115,22,.55)'); grad.addColorStop(1, 'rgba(249,115,22,.08)');
+  const grad = ctx.createLinearGradient(0, pad.t, 0, h - pad.b); grad.addColorStop(0, col + '88'); grad.addColorStop(1, col + '14');
   ctx.fillStyle = grad; ctx.fill();
-  ctx.beginPath(); P.dist.forEach((d, i) => i ? ctx.lineTo(X(d), Y(E[i])) : ctx.moveTo(X(d), Y(E[i]))); ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); P.dist.forEach((d, i) => i ? ctx.lineTo(X(d), Y(E[i])) : ctx.moveTo(X(d), Y(E[i]))); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
   if (hoverX != null) {
     const d = Math.min(P.total, Math.max(0, (hoverX - pad.l) / (w - pad.l - pad.r) * P.total));
     const i = Math.round(d / P.total * (P.dist.length - 1));
     ctx.strokeStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(X(P.dist[i]), pad.t); ctx.lineTo(X(P.dist[i]), h - pad.b); ctx.stroke();
-    const tip = $('#chartTip'); tip.style.display = 'block'; tip.textContent = `${(P.dist[i] / 1000).toFixed(2)} km · ${Math.round(E[i])} m`;
+    const tip = $('#chartTip'); tip.hidden = false; tip.textContent = `${(P.dist[i] / 1000).toFixed(2)} km · ${Math.round(E[i])} m`;
     const p = P.pts[i];
     if (!hoverMarker) hoverMarker = L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#0f172a', fillOpacity: 1 }).addTo(map);
     else hoverMarker.setLatLng([p.lat, p.lon]).addTo(map);
@@ -978,74 +1142,77 @@ function drawChart(hoverX) {
 }
 function chartHover(e) { const r = chart.getBoundingClientRect(); const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; drawChart(x); }
 chart.addEventListener('mousemove', chartHover);
-chart.addEventListener('touchmove', e => { chartHover(e); e.preventDefault(); }, { passive: false });
-const clearHover = () => { $('#chartTip').style.display = 'none'; if (hoverMarker) hoverMarker.remove(); drawChart(); };
+chart.addEventListener('touchstart', chartHover, { passive: true });
+chart.addEventListener('touchmove', chartHover, { passive: true });
+const clearHover = () => { $('#chartTip').hidden = true; if (hoverMarker) hoverMarker.remove(); drawChart(); };
 chart.addEventListener('mouseleave', clearHover); chart.addEventListener('touchend', clearHover);
 window.addEventListener('resize', () => drawChart());
 
-/* actions */
+/* ---------- GPX: download, and open in Garmin Connect ---------- */
 function currentGPX() {
-  const c = state.cur, P = c.profile, E = c.stats.elev;
-  // elevation for each route vertex, interpolated from the profile by distance
+  const c = state.opts[state.sel], P = c.profile, E = c.stats.elev;
   const elevFor = i => { const d = P.cum[i], k = Math.min(E.length - 1, Math.round(d / P.total * (E.length - 1))); return E[k]; };
-  const km = (P.total / 1000).toFixed(1);
-  const name = `Loop ${km}km ${new Date().toISOString().slice(0, 10)}`;
-  return { name, file: `Loop_${km}km_${new Date().toISOString().slice(0, 10)}.gpx`, xml: toGPX(name, c.coords, elevFor) };
+  const km = (P.total / 1000).toFixed(1), day = new Date().toISOString().slice(0, 10);
+  const name = c.name ? `Loop ${km}km via ${c.name}` : `Loop ${km}km ${day}`;
+  return { name, file: `Loop_${km}km_${OPT_NAMES[state.sel]}_${day}.gpx`, xml: toGPX(name, c.coords, elevFor) };
 }
-$('#gpxBtn').onclick = () => {
-  const g = currentGPX();
+function downloadGPX(g) {
   const url = URL.createObjectURL(new Blob([g.xml], { type: 'application/gpx+xml' }));
   const a = document.createElement('a'); a.href = url; a.download = g.file; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-};
-$('#shareBtn').onclick = async () => {
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+$('#gpxBtn').onclick = () => { const g = currentGPX(); downloadGPX(g); toast('GPX saved to Downloads'); };
+
+$('#garminBtn').onclick = async () => {
   const g = currentGPX();
   const file = new File([g.xml], g.file, { type: 'application/gpx+xml' });
+  // iPhone/iPad (and any browser that allows sharing GPX files): hand it straight to the Garmin Connect app
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: g.name }); } catch (e) { if (e.name !== 'AbortError') setStatus('Sharing failed — use Download instead.', true); }
-  } else setStatus('Sharing files isn’t supported in this browser — use Download GPX.', true);
+    try { await navigator.share({ files: [file], title: g.name }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  // Android Chrome can't share GPX files, so download it and open it with Garmin Connect
+  downloadGPX(g);
+  if (store.get('garminHelpSeen', false)) toast('Downloading… tap “Open” to send it to Garmin Connect', 5000);
+  else $('#garminSheet').hidden = false;
 };
-$('#nextBtn').onclick = async () => {
-  if (state.busy) return;
-  if (state.cands.length > 1) { state.idx = (state.idx + 1) % state.cands.length; state.busy = true; try { await showCandidate(state.idx); setStatus(''); } finally { state.busy = false; } }
-  else generate();
-};
+$('#gsOk').onclick = () => { if ($('#gsHide').checked) store.set('garminHelpSeen', true); $('#garminSheet').hidden = true; };
+$('#garminSheet').onclick = e => { if (e.target.id === 'garminSheet') $('#garminSheet').hidden = true; };
+
 $('#revBtn').onclick = () => {
-  const c = state.cur; if (!c) return;
+  const c = state.opts[state.sel]; if (!c) return;
   c.coords.reverse(); c.nodes.reverse(); c.edges.reverse();
   const P = c.profile, T = P.total;
   P.pts = P.pts.reverse().map(p => ({ ...p, d: T - p.d })); P.dist = P.pts.map(p => p.d); P.elev = P.elev.slice().reverse();
   P.cum = P.cum.map(d => T - d).reverse();
-  drawRoute(); renderStats();
+  computeStats(c); renderOptions(); drawRoutes(false); renderSelected();
+  toast('Direction reversed');
 };
 
-/* install as app (Android/Chrome: native prompt; iPhone: instructions) */
+/* ---------- install as app ---------- */
 let installEvt = null;
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!isStandalone()) $('#installBtn').hidden = false; });
-window.addEventListener('appinstalled', () => { installEvt = null; $('#installBtn').hidden = true; $('#installHelp').style.display = 'none'; setStatus('Installed — open Loop Runner from your home screen.'); });
+window.addEventListener('appinstalled', () => { installEvt = null; $('#installBtn').hidden = true; $('#installHelp').hidden = true; toast('Installed — open Loop Runner from your home screen'); });
 if (!isStandalone() && isIOS) $('#installBtn').hidden = false;
 $('#installBtn').onclick = async () => {
-  const help = $('#installHelp');
   if (installEvt) {
     installEvt.prompt();
-    const { outcome } = await installEvt.userChoice;
+    try { const { outcome } = await installEvt.userChoice; if (outcome === 'accepted') $('#installBtn').hidden = true; } catch { }
     installEvt = null;
-    if (outcome === 'accepted') $('#installBtn').hidden = true;
     return;
   }
-  help.style.display = 'block';
-  help.textContent = isIOS ? 'In Safari tap the Share button, then “Add to Home Screen”.'
-    : 'Open your browser menu (⋮) and choose “Install app” or “Add to Home screen”.';
+  const help = $('#installHelp'); help.hidden = false;
+  help.textContent = isIOS ? 'In Safari tap the Share button, then “Add to Home Screen”.' : 'Open your browser menu (⋮) and choose “Install app”.';
 };
 
-/* init */
+/* ---------- init ---------- */
 const saved = store.get('start', null);
-if (saved) setStart(saved[0], saved[1], 'Last used start');
+if (saved) setStart(saved[0], saved[1], 'last used start');
 else if (navigator.geolocation && navigator.permissions) {
-  navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(false); }).catch(() => {});
+  navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') locate(); }).catch(() => {});
 }
 </script>
 </body>

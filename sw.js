@@ -1,6 +1,6 @@
 // Loop Runner service worker: makes the app installable and lets it open offline.
 // Map data, tiles and elevation always come live from the network (never cached here).
-const CACHE = 'loop-runner-v2';
+const CACHE = 'loop-runner-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
