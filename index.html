@@ -201,6 +201,7 @@
         <label class="tog"><span>Zebra &amp; light crossings OK<small>Mapped pedestrian crossings are allowed</small></span><input type="checkbox" id="allowSafe"></label>
         <label class="tog"><span>Prefer lit routes<small>For dark-evening runs</small></span><input type="checkbox" id="lit"></label>
         <label class="tog"><span>Avoid steps</span><input type="checkbox" id="avoidSteps"></label>
+        <div class="tog"><span>Saved map data<small id="cacheInfo">…</small></span><button id="clearCache" class="btn" style="height:38px;flex:none">Clear</button></div>
         <div class="lab">Flat-equivalent pace (GAP)</div>
         <div class="pacerow"><input id="pace" type="text" value="5:00" inputmode="decimal" aria-label="Pace per km"><span class="hint">min/km — time estimates adjust for hills</span></div>
       </div>
@@ -244,7 +245,7 @@
 
   <footer>
     Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass ·
-    Elevation <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Copernicus DEM) · Search: Nominatim.
+    Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, AWS Open Data) &amp; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Search: Nominatim.
     Routes are generated automatically — use your judgement on the road.
   </footer>
 </div>
@@ -292,10 +293,10 @@ function boxAround(lat, lon, r) {
 const boxContains = (o, i) => o && i.s >= o.s && i.n <= o.n && i.w >= o.w && i.e <= o.e;
 
 /* ---- Overpass query: every way a runner might use, plus main roads (to detect crossings) ---- */
-function overpassQuery(box) {
-  const b = `${box.s.toFixed(6)},${box.w.toFixed(6)},${box.n.toFixed(6)},${box.e.toFixed(6)}`;
-  return `[out:json][timeout:120];
-way["highway"~"^(footway|path|pedestrian|track|cycleway|bridleway|steps|living_street|residential|unclassified|service|road|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|trunk|trunk_link)$"]["area"!="yes"](${b})->.w;
+function overpassQuery(area) {
+  const b = typeof area === 'string' ? area : `${area.s.toFixed(6)},${area.w.toFixed(6)},${area.n.toFixed(6)},${area.e.toFixed(6)}`;
+  return `[out:json][timeout:90];
+way["highway"~"^(footway|path|pedestrian|track|cycleway|bridleway|steps|living_street|residential|unclassified|service|road|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|trunk|trunk_link)$"]["area"!="yes"]["service"!~"^(driveway|parking_aisle|drive-through|emergency_access)$"](${b})->.w;
 .w out body qt;
 node(w.w)->.n;
 .n out skel qt;
@@ -803,14 +804,18 @@ async function readWithProgress(res, onBytes) {
   for (const c of chunks) { all.set(c, o); o += c.length; }
   return new TextDecoder().decode(all);
 }
-async function fetchOSM(box, onBytes) {
-  const body = 'data=' + encodeURIComponent(overpassQuery(box));
+async function fetchOSM(area, onBytes) {
+  const body = 'data=' + encodeURIComponent(overpassQuery(area));
   let lastErr;
   for (const url of OVERPASS) {
     try {
-      const res = await fetch(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!res.ok) { lastErr = new Error(`Map server busy (${res.status})`); continue; }
-      const txt = await readWithProgress(res, onBytes);
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 75000);
+      let txt;
+      try {
+        const res = await fetch(url, { method: 'POST', body, signal: ctrl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+        if (!res.ok) { lastErr = new Error(`Map server busy (${res.status})`); continue; }
+        txt = await readWithProgress(res, onBytes);
+      } finally { clearTimeout(timer); }
       const json = JSON.parse(txt);
       if (json.remark && /runtime error|timed out/i.test(json.remark) && !json.elements.length) { lastErr = new Error('Map server timed out'); continue; }
       return json;
@@ -818,20 +823,205 @@ async function fetchOSM(box, onBytes) {
   }
   throw lastErr || new Error('Could not load map data');
 }
+/* ---------- Map data cache ----------
+   The world is split into fixed squares (~2 km). Each square's paths & streets are downloaded once,
+   slimmed down to the tags the router uses, and kept on the phone (IndexedDB) for 30 days.
+   A run only needs the squares touching a circle around the start sized to the distance. */
+const TILE_VER = 'v2', TILE_MAX_AGE = 30 * 864e5, TS_LAT = 0.02, TS_LON = 0.03; // ~2.2 km squares
+const tileIJ = (la, lo) => [Math.floor(la / TS_LAT), Math.floor(lo / TS_LON)];
+const tileBox = (i, j) => ({ s: i * TS_LAT, n: (i + 1) * TS_LAT, w: j * TS_LON, e: (j + 1) * TS_LON });
+const tileKey = (i, j) => i + ':' + j;
+/* squares that touch the circle (radius r metres) around lat/lon */
+function tilesForCircle(lat, lon, r) {
+  const b = boxAround(lat, lon, r), [i0, j0] = tileIJ(b.s, b.w), [i1, j1] = tileIJ(b.n, b.e), out = [];
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const t = tileBox(i, j);
+    const cla = Math.min(Math.max(lat, t.s), t.n), clo = Math.min(Math.max(lon, t.w), t.e); // nearest point of square
+    if (hav(lat, lon, cla, clo) <= r) out.push([i, j]);
+  }
+  return out;
+}
+const KEEP_TAGS = new Set(['highway', 'foot', 'access', 'sidewalk', 'sidewalk:both', 'sidewalk:left', 'sidewalk:right', 'surface', 'tracktype', 'smoothness',
+  'lit', 'footway', 'cycleway', 'path', 'crossing', 'crossing_ref', 'crossing:signals', 'crossing:markings', 'service', 'bicycle', 'name', 'area']);
+function slimTags(t) { const o = {}; for (const k in t) if (KEEP_TAGS.has(k)) o[k] = t[k]; return o; }
+/* split one Overpass answer into per-square records; a way is stored in every square it touches */
+function splitIntoTiles(osm, keys) {
+  const coords = new Map(), ntags = new Map(), out = new Map(), seen = new Map();
+  for (const k of keys) { out.set(k, { nodes: [], lat: [], lon: [], ntags: [], ways: [] }); seen.set(k, new Set()); }
+  for (const el of osm.elements) if (el.type === 'node') {
+    if (el.lat !== undefined) coords.set(el.id, [el.lat, el.lon]);
+    if (el.tags) ntags.set(el.id, Object.assign(ntags.get(el.id) || {}, slimTags(el.tags)));
+  }
+  for (const el of osm.elements) {
+    if (el.type !== 'way' || !el.nodes) continue;
+    const ks = new Set();
+    for (const id of el.nodes) { const c = coords.get(id); if (!c) continue; const [i, j] = tileIJ(c[0], c[1]), k = tileKey(i, j); if (out.has(k)) ks.add(k); }
+    if (!ks.size) continue;
+    const tags = slimTags(el.tags || {});
+    for (const k of ks) {
+      const T = out.get(k), S = seen.get(k);
+      T.ways.push([el.id, el.nodes, tags]);
+      for (const id of el.nodes) {
+        if (S.has(id)) continue; const c = coords.get(id); if (!c) continue;
+        S.add(id); T.nodes.push(id); T.lat.push(c[0]); T.lon.push(c[1]);
+        const nt = ntags.get(id); if (nt) T.ntags.push([id, nt]);
+      }
+    }
+  }
+  return out;
+}
+/* merge cached squares back into one Overpass-style answer for buildGraph */
+function tilesToOSM(list) {
+  const els = [], seenW = new Set(), seenN = new Set();
+  for (const t of list) {
+    for (let k = 0; k < t.nodes.length; k++) { const id = t.nodes[k]; if (seenN.has(id)) continue; seenN.add(id); els.push({ type: 'node', id, lat: t.lat[k], lon: t.lon[k] }); }
+    for (const [id, tags] of t.ntags) els.push({ type: 'node', id, tags });
+    for (const [id, nodes, tags] of t.ways) { if (seenW.has(id)) continue; seenW.add(id); els.push({ type: 'way', id, nodes, tags }); }
+  }
+  return { elements: els };
+}
+/* Turn the missing squares into as few requests as possible, each asking for exactly those squares.
+   Squares are grouped row by row into "blobs" (one run of squares per row, rows touching), and each blob
+   becomes one request with a staircase-shaped outline. A first run (a disc) is one blob; the new ring
+   when the distance grows is usually two. */
+function makeBlocks(missing) {
+  if (!missing.length) return [];
+  const rows = new Map();
+  for (const [i, j] of missing) { if (!rows.has(i)) rows.set(i, []); rows.get(i).push(j); }
+  const blobs = [];
+  for (const i of [...rows.keys()].sort((a, b) => a - b)) {
+    const js = rows.get(i).sort((a, b) => a - b), segs = [];
+    for (const j of js) { const last = segs[segs.length - 1]; if (last && j === last[1] + 1) last[1] = j; else segs.push([j, j]); }
+    const taken = new Set();
+    for (const [a, b] of segs) {
+      const blob = blobs.find(bl => !taken.has(bl) && bl.lastRow === i - 1 && a <= bl.rows[bl.rows.length - 1][2] && bl.rows[bl.rows.length - 1][1] <= b);
+      if (blob) { blob.rows.push([i, a, b]); blob.lastRow = i; taken.add(blob); }
+      else { const nb = { rows: [[i, a, b]], lastRow: i }; blobs.push(nb); taken.add(nb); }
+    }
+  }
+  const f = x => x.toFixed(6);
+  return blobs.map(bl => {
+    const tiles = [];
+    for (const [i, a, b] of bl.rows) for (let j = a; j <= b; j++) tiles.push([i, j]);
+    if (bl.rows.length === 1) { const [i, a, b] = bl.rows[0]; return { tiles, area: `${f(i * TS_LAT)},${f(a * TS_LON)},${f((i + 1) * TS_LAT)},${f((b + 1) * TS_LON)}` }; }
+    const left = [], right = [];
+    for (const [i, a, b] of bl.rows) { left.push([i * TS_LAT, a * TS_LON], [(i + 1) * TS_LAT, a * TS_LON]); right.push([(i + 1) * TS_LAT, (b + 1) * TS_LON], [i * TS_LAT, (b + 1) * TS_LON]); }
+    const r2 = []; for (let k = right.length - 2; k >= 0; k -= 2) r2.push(right[k], right[k + 1]);
+    return { tiles, area: `poly:"${left.concat(r2).map(([la, lo]) => `${f(la)} ${f(lo)}`).join(' ')}"` };
+  });
+}
+
+/* IndexedDB (falls back to memory only, e.g. in private browsing) */
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!('indexedDB' in self)) return rej(new Error('no indexedDB'));
+    const r = indexedDB.open('loopRunner', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('tiles');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('tiles', mode), rq = fn(t.objectStore('tiles')); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
+  return {
+    get: k => run('readonly', s => s.get(k)).catch(() => undefined),
+    put: (k, v) => run('readwrite', s => s.put(v, k)).catch(() => undefined),
+    count: () => run('readonly', s => s.count()).catch(() => 0),
+    clear: () => run('readwrite', s => s.clear()).catch(() => undefined),
+  };
+})();
+const tileMem = new Map(), tileInflight = new Map();
+
+/* make sure the given squares are available: memory → phone storage → download (2 requests at a time) */
+async function loadTiles(ijs, onProgress = () => {}) {
+  const result = new Map(), missing = [], waits = [];
+  for (const [i, j] of ijs) {
+    const k = tileKey(i, j);
+    if (tileMem.has(k)) { result.set(k, tileMem.get(k)); continue; }
+    if (tileInflight.has(k)) { waits.push(tileInflight.get(k).then(d => result.set(k, d))); continue; }
+    const rec = await idb.get(TILE_VER + ':' + k);
+    if (rec && Date.now() - rec.t < TILE_MAX_AGE) { tileMem.set(k, rec.d); result.set(k, rec.d); }
+    else missing.push([i, j]);
+  }
+  const blocks = makeBlocks(missing), total = blocks.length;
+  let done = 0;
+  onProgress(0, total, 0);
+  const runBlock = async blk => {
+    const keys = new Set(blk.tiles.map(([i, j]) => tileKey(i, j)));
+    const p = fetchOSM(blk.area, bytes => onProgress(done, total, bytes)).then(osm => {
+      const split = splitIntoTiles(osm, keys);
+      for (const [k, d] of split) { tileMem.set(k, d); idb.put(TILE_VER + ':' + k, { t: Date.now(), d }); }
+      return split;
+    });
+    for (const k of keys) { const q = p.then(sp => sp.get(k)); q.catch(() => {}); tileInflight.set(k, q); }
+    try { const split = await p; for (const [k, d] of split) result.set(k, d); }
+    finally { for (const k of keys) tileInflight.delete(k); done++; onProgress(done, total, 0); }
+  };
+  const queue = blocks.slice();
+  await Promise.all([...[0, 1].map(async () => { while (queue.length) await runBlock(queue.shift()); }), ...waits]);
+  return { tiles: ijs.map(([i, j]) => result.get(tileKey(i, j))).filter(Boolean), downloaded: total };
+}
+
+/* Elevation, source 1: Terrain Tiles (Mapzen / AWS Open Data). Map-style PNG tiles with heights
+   encoded in the colours. No key and no per-point limit: a few tiles cover a whole route. */
+const DEM_URL = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+const demCache = new Map();
+function lonLatToTile(lat, lon, z) {
+  const n = 2 ** z, r = toRad(lat);
+  return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n];
+}
+function loadDemTile(z, x, y) {
+  const k = `${z}/${x}/${y}`;
+  if (!demCache.has(k)) demCache.set(k, (async () => {
+    const res = await fetch(DEM_URL(z, x, y));
+    if (!res.ok) throw new Error('Terrain tile ' + res.status);
+    const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, 256, 256);
+    const d = ctx.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
+    for (let i = 0; i < 65536; i++) out[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
+    return out;
+  })().catch(e => { demCache.delete(k); throw e; }));
+  return demCache.get(k);
+}
+/* highest zoom (most detail) at which the points need at most maxTiles tiles */
+function pickZoom(points, maxTiles, maxZ) {
+  for (let z = maxZ; z > 6; z--) {
+    const set = new Set();
+    for (const [la, lo] of points) { const [x, y] = lonLatToTile(la, lo, z); set.add(Math.floor(x) + '/' + Math.floor(y)); if (set.size > maxTiles) break; }
+    if (set.size <= maxTiles) return z;
+  }
+  return 6;
+}
+/* returns a function (lat, lon) -> metres, after loading every tile the points need */
+async function demSampler(points, maxTiles, maxZ) {
+  const z = pickZoom(points, maxTiles, maxZ), need = new Set();
+  for (const [la, lo] of points) { const [x, y] = lonLatToTile(la, lo, z); need.add(Math.floor(x) + '/' + Math.floor(y)); }
+  const tiles = new Map();
+  await Promise.all([...need].map(async k => { const [x, y] = k.split('/').map(Number); tiles.set(k, await loadDemTile(z, x, y)); }));
+  const fn = (la, lo) => {
+    const [fx, fy] = lonLatToTile(la, lo, z), tx = Math.floor(fx), ty = Math.floor(fy), t = tiles.get(tx + '/' + ty);
+    if (!t) return NaN;
+    const px = Math.min(255, Math.max(0, (fx - tx) * 256 - 0.5)), py = Math.min(255, Math.max(0, (fy - ty) * 256 - 0.5));
+    const x0 = Math.floor(px), y0 = Math.floor(py), x1 = Math.min(x0 + 1, 255), y1 = Math.min(y0 + 1, 255), ax = px - x0, ay = py - y0;
+    return (t[y0 * 256 + x0] * (1 - ax) + t[y0 * 256 + x1] * ax) * (1 - ay) + (t[y1 * 256 + x0] * (1 - ax) + t[y1 * 256 + x1] * ax) * ay;
+  };
+  fn.zoom = z;
+  return fn;
+}
+
+/* Elevation, source 2 (backup): Open-Meteo. Free tier is rate limited, so keep requests few,
+   send them one at a time and retry once if the service says it's busy. */
 async function fetchElevations(points) {
   const out = new Array(points.length);
-  const batches = [];
-  for (let i = 0; i < points.length; i += 100) batches.push(i);
-  // a few at a time to be polite
-  for (let b = 0; b < batches.length; b += 4) {
-    await Promise.all(batches.slice(b, b + 4).map(async i => {
-      const sl = points.slice(i, i + 100);
-      const url = `https://api.open-meteo.com/v1/elevation?latitude=${sl.map(p => p[0].toFixed(5)).join(',')}&longitude=${sl.map(p => p[1].toFixed(5)).join(',')}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Elevation service error ' + res.status);
-      const j = await res.json();
-      j.elevation.forEach((v, k) => out[i + k] = v);
-    }));
+  for (let i = 0; i < points.length; i += 100) {
+    const sl = points.slice(i, i + 100);
+    const url = `https://api.open-meteo.com/v1/elevation?latitude=${sl.map(p => p[0].toFixed(5)).join(',')}&longitude=${sl.map(p => p[1].toFixed(5)).join(',')}`;
+    let res = await fetch(url);
+    if (res.status === 429) { await new Promise(r => setTimeout(r, 1500)); res = await fetch(url); }
+    if (!res.ok) throw new Error('Elevation service error ' + res.status);
+    const j = await res.json();
+    if (!j.elevation || j.elevation.length !== sl.length) throw new Error('Elevation service gave no data');
+    j.elevation.forEach((v, k) => out[i + k] = v);
   }
   return out;
 }
@@ -869,6 +1059,7 @@ function setStart(lat, lon, label, fly = true) {
   $('#startHint').textContent = `Start: ${label || `${lat.toFixed(5)}, ${lon.toFixed(5)}`} · drag the green pin to adjust`;
   $('#mapHint').hidden = true;
   if (fly) map.setView([lat, lon], Math.max(map.getZoom(), 15));
+  prefetchSoon();
 }
 map.on('click', e => { if (!state.busy) setStart(e.latlng.lat, e.latlng.lng, 'Map point', false); });
 
@@ -927,8 +1118,8 @@ function paintDist() {
   $('#dist').value = prefs.dist; $('#distVal').textContent = prefs.dist + ' km';
   document.querySelectorAll('#quick button').forEach(b => b.classList.toggle('on', +b.dataset.k === +prefs.dist));
 }
-$('#dist').oninput = () => { prefs.dist = +$('#dist').value; paintDist(); savePrefs(); };
-$('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs.dist = +b.dataset.k; paintDist(); savePrefs(); };
+$('#dist').oninput = () => { prefs.dist = +$('#dist').value; paintDist(); savePrefs(); prefetchSoon(); };
+$('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs.dist = +b.dataset.k; paintDist(); savePrefs(); prefetchSoon(); };
 paintDist();
 $('#pace').value = prefs.pace;
 $('#pace').onchange = () => {
@@ -941,30 +1132,60 @@ paintPrefSummary();
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /* ---------- generation ---------- */
+const reachRadius = L => 0.32 * L + 500; // loops stay within ~31% of the distance from the start
 async function ensureGraph(L) {
-  const [la, lo] = state.start;
-  const need = boxAround(la, lo, 0.32 * L + 500);
-  if (state.G && boxContains(state.gBox, need)) return;
-  const fetchBox = boxAround(la, lo, 0.36 * L + 700);
-  setStatus('Downloading paths & streets…'); setProgress(0.05);
-  const nx = 20, ny = 20;
-  const elevP = fetchElevations(gridPoints(fetchBox, nx, ny)).then(v => makeElevGrid(fetchBox, nx, ny, v)).catch(() => null);
-  const osm = await fetchOSM(fetchBox, b => setStatus(`Downloading paths & streets… ${(b / 1048576).toFixed(1)} MB`));
-  setStatus('Building path network…'); setProgress(0.3); await tick();
-  const G = buildGraph(osm);
+  const [la, lo] = state.start, r = reachRadius(L);
+  const ijs = tilesForCircle(la, lo, r), sig = ijs.map(([i, j]) => tileKey(i, j)).sort().join('|');
+  if (state.G && state.gSig && ijs.every(([i, j]) => state.gSig.has(tileKey(i, j)))) return;
+  setStatus('Loading map data…'); setProgress(0.05);
+  const res = await loadTiles(ijs, (d, t, bytes) => {
+    if (!t) return;
+    setStatus(`Downloading map data… ${t > 1 ? `part ${Math.min(d + 1, t)} of ${t}` : ''}${bytes ? ` · ${(bytes / 1048576).toFixed(1)} MB` : ''}`);
+    setProgress(0.05 + 0.25 * d / t);
+  });
+  setStatus(res.downloaded ? 'Building path network…' : 'Using map data saved on this phone…'); setProgress(0.3); await tick();
+  const gBox = ijs.map(([i, j]) => tileBox(i, j)).reduce((a, b) => ({ s: Math.min(a.s, b.s), n: Math.max(a.n, b.n), w: Math.min(a.w, b.w), e: Math.max(a.e, b.e) }));
+  const nx = 10, ny = 10;
+  const elevP = demSampler(gridPoints(gBox, 6, 6), 9, 12)
+    .catch(() => fetchElevations(gridPoints(gBox, nx, ny)).then(v => { const EG = makeElevGrid(gBox, nx, ny, v); return (a, b) => elevAt(EG, a, b); }))
+    .catch(() => null);
+  const G = buildGraph(tilesToOSM(res.tiles));
   if (G.m < 20) throw new Error('No runnable paths found around here.');
-  const EG = await elevP;
-  if (EG) applyElevation(G, EG);
-  state.G = G; state.gBox = fetchBox; state.EG = EG;
+  const elevFn = await elevP;
+  if (elevFn) { for (let i = 0; i < G.n; i++) { const e = elevFn(G.lat[i], G.lon[i]); G.elev[i] = isFinite(e) ? e : 0; } G.hasElev = true; }
+  state.G = G; state.gBox = gBox; state.gSig = new Set(sig.split('|')); state.elevFn = elevFn;
+  refreshCacheInfo();
+}
+
+/* start downloading map data in the background as soon as start/distance are known */
+let prefetchTimer = null;
+function prefetchSoon(delay = 1200) {
+  clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(() => {
+    if (!state.start || state.busy || navigator.onLine === false) return;
+    const ijs = tilesForCircle(state.start[0], state.start[1], reachRadius(prefs.dist * 1000));
+    loadTiles(ijs).then(refreshCacheInfo).catch(() => {});
+  }, delay);
+}
+async function refreshCacheInfo() {
+  const n = await idb.count();
+  $('#cacheInfo').textContent = n ? `${n} map area${n > 1 ? 's' : ''} saved on this phone · refreshed every 30 days` : 'Nothing saved yet — map data is saved after your first route';
 }
 
 async function addProfile(c) {
-  const step = Math.max(25, c.length / 450);
-  const rs = resample(c.coords, step);
-  let elev, approx = false;
-  try { elev = await fetchElevations(rs.pts.map(p => [p.lat, p.lon])); }
-  catch { elev = rs.pts.map(p => elevAt(state.EG, p.lat, p.lon)); approx = true; }
-  c.profile = { pts: rs.pts, dist: rs.pts.map(p => p.d), elev, cum: rs.cum, total: rs.total, approx };
+  let rs = resample(c.coords, Math.max(20, c.length / 2500)), elev = null, source = 'tiles';
+  try {
+    const f = await demSampler(rs.pts.map(p => [p.lat, p.lon]), 9, 13);
+    elev = rs.pts.map(p => f(p.lat, p.lon));
+    if (elev.some(v => !isFinite(v))) throw new Error('gap in terrain tiles');
+  } catch {
+    try { rs = resample(c.coords, Math.max(50, c.length / 200)); elev = await fetchElevations(rs.pts.map(p => [p.lat, p.lon])); source = 'open-meteo'; }
+    catch {
+      if (state.elevFn) { elev = rs.pts.map(p => state.elevFn(p.lat, p.lon)); source = 'approx'; if (elev.some(v => !isFinite(v))) elev = null; }
+    }
+  }
+  if (!elev) source = 'none';
+  c.profile = { pts: rs.pts, dist: rs.pts.map(p => p.d), elev: elev || rs.pts.map(() => 0), cum: rs.cum, total: rs.total, source, approx: source === 'approx', none: source === 'none' };
 }
 function computeStats(c) { c.stats = profileStats(c.profile.dist, c.profile.elev, parsePace(prefs.pace) || 300); }
 
@@ -1040,7 +1261,7 @@ function renderOptions() {
       <span class="on">Option ${OPT_NAMES[i]}</span>
       <span class="km">${(c.profile.total / 1000).toFixed(1)} km</span>
       <span class="sub">${fmtTime(c.stats.time)}</span>
-      <span class="sub">↑ ${Math.round(c.stats.up)} m</span>
+      <span class="sub">↑ ${c.profile.none ? '–' : Math.round(c.stats.up) + ' m'}</span>
       ${c.badge ? `<span class="badge">${c.badge}</span>` : ''}
     </button>`).join('');
 }
@@ -1090,9 +1311,9 @@ function renderSelected() {
   $('#rName').textContent = routeName(c, state.sel);
   $('#sDist').textContent = (P.total / 1000).toFixed(2) + ' km';
   $('#sTime').textContent = fmtTime(S.time);
-  $('#sUp').textContent = Math.round(S.up) + ' m';
+  $('#sUp').textContent = P.none ? '–' : Math.round(S.up) + ' m';
   $('#sPace').textContent = fmtTime(S.time / (P.total / 1000)) + '/km';
-  $('#minor').textContent = `Lowest ${Math.round(S.min)} m · Highest ${Math.round(S.max)} m · Steepest ${(Math.abs(S.maxGrade) * 100).toFixed(1)}% · Descent ${Math.round(S.down)} m`;
+  $('#minor').textContent = P.none ? 'Elevation unavailable right now — time shown is for flat ground.' : `Lowest ${Math.round(S.min)} m · Highest ${Math.round(S.max)} m · Steepest ${(Math.abs(S.maxGrade) * 100).toFixed(1)}% · Descent ${Math.round(S.down)} m`;
   const unsafe = c.crossings.filter(x => x.safe < 2).length, safe = c.crossings.length - unsafe;
   const chips = [[`${Math.round(c.pathShare * 100)}% paths / mapped pavements`, 'good']];
   if (c.majorShare > 0.02) chips.push([`${Math.round(c.majorShare * 100)}% beside main roads`, 'warn']);
@@ -1101,6 +1322,7 @@ function renderSelected() {
   chips.push([c.overlap < 0.05 ? 'No doubling back' : `${Math.round(c.overlap * 100)}% repeated`, c.overlap < 0.05 ? 'good' : 'warn']);
   if (c.unpavedShare > 0.05) chips.push([`${Math.round(c.unpavedShare * 100)}% unpaved`, '']);
   if (P.approx) chips.push(['Elevation approximate', 'warn']);
+  if (P.none) chips.push(['No elevation data', 'warn']);
   $('#chips').innerHTML = chips.map(([t, k]) => `<span class="chip ${k}">${t}</span>`).join('');
   $('#splits tbody').innerHTML = S.splits.map(s => `<tr><td>${s.partial ? s.km.toFixed(2) : s.km}</td><td>+${Math.round(s.up)}</td><td>−${Math.round(s.down)}</td><td>${fmtTime(s.time)}</td><td>${fmtTime(s.total)}</td></tr>`).join('');
   drawChart();
@@ -1110,6 +1332,12 @@ function renderSelected() {
 const chart = $('#chart');
 function drawChart(hoverX) {
   const c = state.opts[state.sel]; if (!c || !c.stats || $('#results').hidden) return;
+  if (c.profile.none) {
+    const dpr0 = window.devicePixelRatio || 1, w0 = chart.clientWidth, h0 = chart.clientHeight; if (!w0) return;
+    chart.width = w0 * dpr0; chart.height = h0 * dpr0; const cx = chart.getContext('2d'); cx.scale(dpr0, dpr0);
+    cx.fillStyle = '#64748b'; cx.font = '13px system-ui'; cx.textAlign = 'center'; cx.fillText('Elevation unavailable — try again in a minute', w0 / 2, h0 / 2 + 4);
+    return;
+  }
   const P = c.profile, E = c.stats.elev, dpr = window.devicePixelRatio || 1, col = OPT_COLORS[state.sel];
   const w = chart.clientWidth, h = chart.clientHeight;
   if (!w) return;
@@ -1151,7 +1379,7 @@ window.addEventListener('resize', () => drawChart());
 /* ---------- GPX: download, and open in Garmin Connect ---------- */
 function currentGPX() {
   const c = state.opts[state.sel], P = c.profile, E = c.stats.elev;
-  const elevFor = i => { const d = P.cum[i], k = Math.min(E.length - 1, Math.round(d / P.total * (E.length - 1))); return E[k]; };
+  const elevFor = P.none ? null : i => { const d = P.cum[i], k = Math.min(E.length - 1, Math.round(d / P.total * (E.length - 1))); return E[k]; };
   const km = (P.total / 1000).toFixed(1), day = new Date().toISOString().slice(0, 10);
   const name = c.name ? `Loop ${km}km via ${c.name}` : `Loop ${km}km ${day}`;
   return { name, file: `Loop_${km}km_${OPT_NAMES[state.sel]}_${day}.gpx`, xml: toGPX(name, c.coords, elevFor) };
@@ -1207,6 +1435,12 @@ $('#installBtn').onclick = async () => {
   const help = $('#installHelp'); help.hidden = false;
   help.textContent = isIOS ? 'In Safari tap the Share button, then “Add to Home Screen”.' : 'Open your browser menu (⋮) and choose “Install app”.';
 };
+
+$('#clearCache').onclick = async () => {
+  await idb.clear(); tileMem.clear(); state.G = null; state.gSig = null;
+  refreshCacheInfo(); toast('Saved map data cleared');
+};
+refreshCacheInfo();
 
 /* ---------- init ---------- */
 const saved = store.get('start', null);
