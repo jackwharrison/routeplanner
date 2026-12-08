@@ -277,7 +277,7 @@
     Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass ·
     Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, AWS Open Data) &amp; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.
     Routes are generated automatically — use your judgement on the road.
-    <div class="ver">Loop Finder v1.5 · updated 8 Dec 2026</div>
+    <div class="ver">Loop Finder v1.6 · updated 8 Dec 2026</div>
   </footer>
 </div>
 
@@ -1740,9 +1740,9 @@ function currentGPX() {
   const name = `${ride ? 'Ride' : 'Run'} ${km}k · ${t.getDate()} ${MON[t.getMonth()]} ${hm}`;
   const desc = `Option ${OPT_NAMES[state.sel]}${c.name ? ' via ' + c.name : ''} · made with Loop Finder`;
   const file = `${ride ? 'Ride' : 'Run'}_${km}k_${t.getDate()}${MON[t.getMonth()]}_${hm.replace(':', '')}_${OPT_NAMES[state.sel]}.gpx`;
-  // a waypoint every 5 km – Garmin Connect turns these into course points (labels on the watch / bike computer)
-  const wpts = [];
-  for (let d = 5000; d < P.total - 500; d += 5000) {
+  // waypoints (every 500 m on runs, 5 km on rides) – Garmin Connect turns these into course points (labels on the watch / bike computer)
+  const wpts = [], wStep = ride ? 5000 : 500;
+  for (let d = wStep; d < P.total - wStep / 2; d += wStep) {
     const k = Math.min(P.pts.length - 1, Math.round(d / (P.total / (P.pts.length - 1))));
     wpts.push({ lat: P.pts[k].lat, lon: P.pts[k].lon, name: `${d / 1000} km` });
   }
