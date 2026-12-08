@@ -135,6 +135,14 @@
   footer{font-size:11.5px;color:var(--muted);line-height:1.5;padding:0 4px}
   footer a{color:inherit}
   footer .ver{margin-top:6px;font-weight:700}
+  body.ride{--accent:#0d9488;--accent-dark:#0f766e}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
+  .modes button{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border:0;border-radius:11px;background:transparent;
+    font-size:16px;font-weight:700;color:var(--muted)}
+  .modes button svg{width:24px;height:24px;opacity:.75}
+  .modes button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .modes button[aria-selected=true] svg{opacity:1;color:var(--accent)}
+  body:not(.ride) [data-for=ride],body.ride [data-for=run]{display:none!important}
 
   /* map icons */
   .kmIcon{background:#fff;border:2px solid var(--c,#0f172a);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font:700 11px system-ui;color:#0f172a}
@@ -172,6 +180,16 @@
     </header>
     <div id="installHelp" class="hint" hidden></div>
 
+    <div class="modes" role="tablist" aria-label="Activity">
+      <button role="tab" data-mode="run" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="15.5" cy="4" r="2"/><path d="M13.5 8 11 13.5M13 9.5l3.5 2.5M13 9.5 8.5 10M11 13.5l3.5 3-1 5M11 13.5 8 18H4.5"/></svg>Run</button>
+      <button role="tab" data-mode="ride" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><circle cx="15" cy="4.5" r="1.8"/>
+          <path d="M5.5 17 9 11h6.5l3 6M9 11l3 6h-6.5M12 7.5l3 3.5M12 7.5 9 11"/></svg>Ride</button>
+    </div>
+
     <div class="card stack">
       <button id="gpsBtn" class="btn wide">📍 Use my location</button>
       <div class="hint" id="startHint">…or tap the map to drop a start pin.</div>
@@ -179,7 +197,7 @@
       <div class="lab">Distance <output id="distVal">10 km</output></div>
       <input id="dist" type="range" min="2" max="50" step="0.5" value="10" aria-label="Distance in km">
       <div class="quick" id="quick">
-        <button data-k="5">5k</button><button data-k="8">8k</button><button data-k="10">10k</button><button data-k="15">15k</button><button data-k="21">21k</button>
+
       </div>
 
       <button id="genBtn" class="primary">Find 3 loops</button>
@@ -189,7 +207,7 @@
 
     <details class="card prefs" id="prefs">
       <summary><b>Preferences</b><span class="hint" id="prefSummary"></span></summary>
-      <div class="stack">
+      <div class="stack" data-for="run">
         <div class="lab">Terrain</div>
         <div class="seg" data-pref="terrain"><button data-v="flat">Flat</button><button data-v="any">Any</button><button data-v="hilly">Hilly</button></div>
         <div class="lab">Surface</div>
@@ -201,9 +219,20 @@
         <div class="hint">80 km/h ≈ 50 mph · 60 km/h ≈ 40 mph. Speed limits come from OpenStreetMap; where none is mapped, they're guessed from the road type.</div>
         <label class="tog"><span>Prefer lit routes<small>For dark-evening runs</small></span><input type="checkbox" id="lit"></label>
         <label class="tog"><span>Avoid steps</span><input type="checkbox" id="avoidSteps"></label>
-        <div class="tog"><span>Saved map data<small id="cacheInfo">…</small></span><button id="clearCache" class="btn" style="height:38px;flex:none">Clear</button></div>
         <div class="lab">Flat-equivalent pace (GAP)</div>
         <div class="pacerow"><input id="pace" type="text" value="5:00" inputmode="decimal" aria-label="Pace per km"><span class="hint">min/km — time estimates adjust for hills</span></div>
+      </div>
+      <div class="stack" data-for="ride">
+        <div class="lab">Bike</div>
+        <div class="seg" data-pref="bike"><button data-v="road">Road bike</button><button data-v="gravel">Gravel bike</button></div>
+        <div class="lab">Terrain</div>
+        <div class="seg" data-pref="rideTerrain"><button data-v="flat">Flat</button><button data-v="any">Any</button><button data-v="hilly">Hilly</button></div>
+        <div class="lab">Average speed on the flat</div>
+        <div class="pacerow"><input id="rideSpeed" type="text" value="25" inputmode="decimal" aria-label="Average speed in km/h"><span class="hint">km/h — time estimates adjust for hills</span></div>
+        <div class="hint">Rides follow one-way streets, prefer quiet lanes and cycleways, and keep off fast A roads.</div>
+      </div>
+      <div class="stack" style="margin-top:10px">
+        <div class="tog"><span>Saved map data<small id="cacheInfo">…</small></span><button id="clearCache" class="btn" style="height:38px;flex:none">Clear</button></div>
       </div>
     </details>
   </section>
@@ -220,9 +249,9 @@
       <div class="routehead"><span class="dot" id="rDot"></span><h2 id="rName">–</h2></div>
       <div class="stats">
         <div class="stat"><span>Distance</span><b id="sDist">–</b></div>
-        <div class="stat"><span>Time @ GAP</span><b id="sTime">–</b></div>
+        <div class="stat"><span id="lTime">Time @ GAP</span><b id="sTime">–</b></div>
         <div class="stat"><span>Ascent</span><b id="sUp">–</b></div>
-        <div class="stat"><span>Avg pace</span><b id="sPace">–</b></div>
+        <div class="stat"><span id="lPace">Avg pace</span><b id="sPace">–</b></div>
       </div>
       <div class="minor" id="minor"></div>
       <div class="chips" id="chips"></div>
@@ -236,7 +265,7 @@
         <button id="revBtn" class="btn">⇄ Reverse</button>
       </div>
       <details class="splits">
-        <summary>Km splits</summary>
+        <summary id="splitsLab">Km splits</summary>
         <table id="splits"><thead><tr><th>Km</th><th>Up</th><th>Down</th><th>Split</th><th>Total</th></tr></thead><tbody></tbody></table>
       </details>
     </div>
@@ -247,7 +276,7 @@
     Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass ·
     Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, AWS Open Data) &amp; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.
     Routes are generated automatically — use your judgement on the road.
-    <div class="ver">Loop Runner v1.2 · updated 8 Dec 2026</div>
+    <div class="ver">Loop Runner v1.3 · updated 8 Dec 2026</div>
   </footer>
 </div>
 
@@ -294,10 +323,17 @@ function boxAround(lat, lon, r) {
 const boxContains = (o, i) => o && i.s >= o.s && i.n <= o.n && i.w >= o.w && i.e <= o.e;
 
 /* ---- Overpass query: every way a runner might use, plus main roads (to detect crossings) ---- */
-function overpassQuery(area) {
+/* layers: 'run' = everything a runner might use · 'ri' = bike, near home (all roads + cycle paths)
+   · 'ro' = bike, further out (no residential streets, footways or service roads – much less data) */
+const MAINROADS = 'tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|trunk|trunk_link';
+function overpassQuery(area, layer = 'run') {
   const b = typeof area === 'string' ? area : `${area.s.toFixed(6)},${area.w.toFixed(6)},${area.n.toFixed(6)},${area.e.toFixed(6)}`;
+  const ways = layer === 'run'
+    ? `way["highway"~"^(footway|path|pedestrian|track|cycleway|bridleway|steps|living_street|residential|unclassified|service|road|${MAINROADS})$"]["area"!="yes"]["service"!~"^(driveway|parking_aisle|drive-through|emergency_access)$"](${b})->.w;`
+    : `(way["highway"~"^(cycleway|track|bridleway|unclassified|road|${MAINROADS}${layer === 'ri' ? '|path|living_street|residential' : ''})$"]["area"!="yes"](${b});
+way["highway"~"^(footway|pedestrian|service${layer === 'ro' ? '|path' : ''})$"]["bicycle"~"^(yes|designated|permissive)$"]["area"!="yes"](${b});)->.w;`;
   return `[out:json][timeout:90];
-way["highway"~"^(footway|path|pedestrian|track|cycleway|bridleway|steps|living_street|residential|unclassified|service|road|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|trunk|trunk_link)$"]["area"!="yes"]["service"!~"^(driveway|parking_aisle|drive-through|emergency_access)$"](${b})->.w;
+${ways}
 .w out body qt;
 node(w.w)->.n;
 .n out skel qt;
@@ -344,6 +380,46 @@ function wayInfo(t) {
   const isCross = t.footway === 'crossing' || t.cycleway === 'crossing' || t.path === 'crossing';
   return { hw, cls, major, danger, kmh: sp.kmh, kmhEst: sp.est, unpaved, rough, lit, hasSidewalk, sepSidewalk, noSidewalk, footYes,
     service: t.service || '', crossSafe: isCross ? crossingSafety(t) : 0, name: t.name || t.ref || '' };
+}
+
+/* classify one OSM way for cycling; null = can't ride it */
+function bikeInfo(t) {
+  const hw = t.highway;
+  if (!hw || hw === 'steps' || hw === 'motorway' || hw === 'motorway_link') return null;
+  const bike = (t.bicycle || '').toLowerCase(), access = t.access || '';
+  const bikeYes = /^(yes|designated|permissive|official)$/.test(bike);
+  if (/^(no|private|use_sidepath|dismount)$/.test(bike)) return null;
+  if (/^(no|private)$/.test(access) && !bikeYes) return null;
+  if (/^(footway|pedestrian|service)$/.test(hw) && !bikeYes && hw !== 'service') return null;
+  const sp = speedOf(t), danger = roadDanger(hw, sp.kmh);
+  let cls;
+  if (hw === 'cycleway' || (/^(path|footway|pedestrian)$/.test(hw))) cls = 'path';
+  else if (/^(track|bridleway)$/.test(hw)) cls = 'track';
+  else if (/^(living_street|residential|road|service)$/.test(hw)) cls = 'quiet';
+  else if (hw === 'unclassified') cls = 'lane';
+  else if (/^tertiary/.test(hw)) cls = 'tertiary';
+  else if (/^secondary/.test(hw)) cls = 'secondary';
+  else if (/^primary/.test(hw)) cls = 'primary';
+  else if (/^trunk/.test(hw)) cls = 'trunk';
+  else return null;
+  const s = (t.surface || '').toLowerCase();
+  let unpaved = UNPAVED.has(s);
+  if (!s && (cls === 'track' || (hw === 'path' && bike !== 'designated'))) unpaved = true;
+  if (/^grade[2-5]$/.test(t.tracktype || '')) unpaved = true;
+  if (/^grade1$/.test(t.tracktype || '') || /^(asphalt|paved|concrete|paving_stones)$/.test(s)) unpaved = false;
+  const rough = ROUGH.has(s) || /^grade[45]$/.test(t.tracktype || '') || /^(bad|very_bad|horrible|very_horrible|impassable)$/.test(t.smoothness || '');
+  const cw = [t.cycleway, t['cycleway:both'], t['cycleway:left'], t['cycleway:right']].filter(Boolean).join(' ');
+  const lane = /lane|track|share_busway/.test(cw);
+  // one-way: 1 = only along the way's direction, 2 = only against it, 0 = both
+  let oneway = 0;
+  const ow = (t.oneway || '').toLowerCase();
+  if (/^(yes|1|true)$/.test(ow) || /^(roundabout|circular)$/.test(t.junction || '')) oneway = 1;
+  else if (ow === '-1') oneway = 2;
+  if (oneway && (t['oneway:bicycle'] === 'no' || /opposite/.test(cw))) oneway = 0;
+  const isCross = t.footway === 'crossing' || t.cycleway === 'crossing' || t.path === 'crossing';
+  return { hw, cls, major: danger >= 2, danger, kmh: sp.kmh, kmhEst: sp.est, unpaved, rough, lane, oneway, lit: 0,
+    hasSidewalk: false, sepSidewalk: false, noSidewalk: false, footYes: bikeYes, service: t.service || '',
+    crossSafe: isCross ? crossingSafety(t) : 0, name: t.name || t.ref || '' };
 }
 
 /* ---- speed limits (km/h) from OpenStreetMap maxspeed tags ---- */
@@ -395,7 +471,7 @@ function crossingSafety(t) {
 }
 
 /* Build an undirected graph from Overpass JSON */
-function buildGraph(osm) {
+function buildGraph(osm, mode = 'run') {
   const coords = new Map(), ntags = new Map(), ways = [];
   for (const el of osm.elements) {
     if (el.type === 'node') {
@@ -414,9 +490,9 @@ function buildGraph(osm) {
     }
     return i;
   };
-  const eu = [], ev = [], elen = [], einfo = [];
+  const eu = [], ev = [], elen = [], einfo = [], eone = [];
   for (const w of ways) {
-    const info = wayInfo(w.tags);
+    const info = mode === 'ride' ? bikeInfo(w.tags) : wayInfo(w.tags);
     const sp = speedOf(w.tags), danger = roadDanger(w.tags.highway, sp.kmh);
     // even if not runnable, busy roads mark their nodes (level, direction, name, speed) so crossings are detected
     if (danger > 0 || sp.kmh >= 60) {
@@ -441,7 +517,7 @@ function buildGraph(osm) {
       const i = node(id);
       if (i < 0) { prev = -1; continue; }
       if (prev >= 0 && prev !== i) {
-        eu.push(prev); ev.push(i); einfo.push(info);
+        eu.push(prev); ev.push(i); einfo.push(info); eone.push(info.oneway || 0);
         elen.push(hav(lat[prev], lon[prev], lat[i], lon[i]));
       }
       prev = i;
@@ -508,7 +584,7 @@ function buildGraph(osm) {
   return {
     n, m, lat: Float64Array.from(lat), lon: Float64Array.from(lon), osmIds,
     dirX: Float32Array.from(nDirX), dirY: Float32Array.from(nDirY), nodeKmh: Uint8Array.from(nKmh.map(k => Math.min(255, k))), nodeName: nName, beside,
-    eu: Int32Array.from(eu), ev: Int32Array.from(ev), elen: Float64Array.from(elen), einfo,
+    eu: Int32Array.from(eu), ev: Int32Array.from(ev), elen: Float64Array.from(elen), einfo, oneway: Uint8Array.from(eone), mode,
     off, adj, deg, comp, compSize,
     majorNode: Uint8Array.from(majorNodeTmp), nodeSafe: Uint8Array.from(nodeSafeTmp),
     elev: new Float32Array(n), hasElev: false,
@@ -563,6 +639,24 @@ function applyElevation(G, EG) {
 }
 
 /* ---- per-edge cost multiplier from preferences ---- */
+/* cycling: cost multiplier per edge (road bike or gravel bike) */
+function bikeMult(info, prefs, grade) {
+  const gravel = prefs.bike === 'gravel';
+  const R = gravel
+    ? { path: 0.95, track: 0.85, quiet: 1.1, lane: 1.0, tertiary: 1.3, secondary: 1.7, primary: 2.4, trunk: 5 }
+    : { path: 1.0, track: 1.4, quiet: 1.05, lane: 1.0, tertiary: 1.08, secondary: 1.3, primary: 1.9, trunk: 4 };
+  let m = R[info.cls] || 1.5;
+  if (info.hw === 'bridleway') m *= gravel ? 1.05 : 1.3;
+  if (info.hw === 'footway' || info.hw === 'pedestrian') m *= 1.3; // shared with walkers
+  if (info.lane && /^(tertiary|secondary|primary)$/.test(info.cls)) m = 1 + (m - 1) * 0.6;
+  if (info.unpaved) m *= gravel ? (info.rough ? 1.5 : 0.9) : (info.rough ? 6 : 3);
+  else if (gravel && /^(path|track)$/.test(info.cls)) m *= 1.05;
+  if (info.kmh >= 80) m *= 1.6; else if (info.kmh >= 60 && info.cls !== 'lane') m *= 1.2;
+  const g = Math.abs(grade);
+  if (prefs.terrain === 'flat') m *= 1 + Math.min(g, 0.15) * 10;
+  else if (prefs.terrain === 'hilly') m *= 1 + 0.6 * Math.max(0, 1 - g / 0.04);
+  return m;
+}
 const fastLimit = prefs => prefs.fast === '60' ? 60 : prefs.fast === '80' ? 80 : 0;
 function edgeMult(info, prefs, grade, beside = 0) {
   let m;
@@ -602,7 +696,7 @@ function computeCosts(G, prefs) {
   for (let e = 0; e < G.m; e++) {
     const len = G.elen[e];
     const grade = G.hasElev && len > 1 ? (G.elev[G.ev[e]] - G.elev[G.eu[e]]) / len : 0;
-    const mult = edgeMult(G.einfo[e], prefs, grade, G.beside ? G.beside[e] : 0);
+    const mult = prefs.mode === 'ride' ? bikeMult(G.einfo[e], prefs, grade) : edgeMult(G.einfo[e], prefs, grade, G.beside ? G.beside[e] : 0);
     G.ecost[e] = len * mult;
     if (mult < minMult) minMult = mult;
   }
@@ -647,6 +741,7 @@ function evalCrossing(G, p, run, q, eIn, eOut) {
 /* penalty in metres of running */
 function crossCost(x, prefs) {
   const L = prefs.L || 10000;
+  if (prefs.mode === 'ride') return x.safe >= 2 ? 0 : x.level >= 3 ? (x.kmh >= 80 ? Math.max(1500, 0.05 * L) : 300) : 100;
   if (!prefs.avoidMain) return x.safe >= 2 ? 5 : 25;
   if (prefs.allowSafe && x.safe >= 3) return 30;
   if (prefs.allowSafe && x.safe === 2) return x.kmh >= 80 ? 600 : 60; // zebra across an 80 km/h road is still risky
@@ -654,7 +749,7 @@ function crossCost(x, prefs) {
 }
 /* small cost for stepping onto a tertiary-ish road (level 1) from a path / quiet street */
 function minorTouchCost(G, e, v, prefs) {
-  if (G.majorNode[v] !== 1 || G.einfo[e].danger >= 1) return 0;
+  if (prefs.mode === 'ride' || G.majorNode[v] !== 1 || G.einfo[e].danger >= 1) return 0;
   const safe = Math.max(G.nodeSafe[v], G.einfo[e].crossSafe);
   return prefs.avoidMain ? (safe >= 2 ? 5 : 60) : 0;
 }
@@ -702,6 +797,7 @@ class Heap {
 /* A* from src to dst; used = Uint8Array of edge reuse counts */
 function astar(G, src, dst, used, prefs, maxNodes = 400000) {
   const run = ++G.run, { gS, stamp, prevE, closed, off, adj, eu, ev, ecost, lat, lon } = G;
+  const OW = prefs.mode === 'ride' ? G.oneway : null;
   const tl = lat[dst], tlo = lon[dst], cosT = Math.cos(toRad(tl)), mm = G.minMult;
   const h = i => { const dy = (lat[i] - tl) * 111320, dx = (lon[i] - tlo) * 111320 * cosT; return Math.sqrt(dx * dx + dy * dy) * mm * 0.995; };
   const heap = new Heap();
@@ -717,6 +813,7 @@ function astar(G, src, dst, used, prefs, maxNodes = 400000) {
     for (let k = off[u]; k < off[u + 1]; k++) {
       const e = adj[k], v = eu[e] === u ? ev[e] : eu[e];
       if (closed[v] === run) continue;
+      if (OW && OW[e] && (OW[e] === 1) !== (eu[e] === u)) continue; // wrong way down a one-way street
       let c = ecost[e];
       if (c === Infinity) continue;
       if (used[e]) c *= 6 + 4 * used[e];
@@ -822,7 +919,9 @@ function scoreRoute(R, L, prefs) {
   const err = Math.abs(R.length - L) / L;
   let s = err * 4 + R.overlap * 3 + (R.cost / R.length - 1) * 1.2;
   const unsafe = R.crossings.filter(c => c.safe < 2).length, safe = R.crossings.length - unsafe;
-  if (prefs.avoidMain) {
+  if (prefs.mode === 'ride') {
+    for (const c of R.crossings) if (c.safe < 2 && c.level >= 3) s += c.kmh >= 80 ? 0.6 : 0.1;
+  } else if (prefs.avoidMain) {
     for (const c of R.crossings) {
       if (c.safe >= 3 && prefs.allowSafe) s += 0.03;
       else if (c.safe === 2 && prefs.allowSafe) s += c.kmh >= 80 ? 0.5 : 0.05;
@@ -896,11 +995,16 @@ function gapFactor(g) {
   const p = Math.max(-35, Math.min(35, g * 100));
   return p >= 0 ? 1 + 0.033 * p + 0.0012 * p * p : 1 + 0.0267 * p + 0.00148 * p * p;
 }
-function profileStats(dist, elevRaw, paceSecPerKm) {
+/* cycling: how much longer a stretch takes at this grade than on the flat */
+function bikeFactor(g) {
+  const p = Math.max(-20, Math.min(20, g * 100));
+  return p >= 0 ? 1 + 0.17 * p + 0.004 * p * p : Math.max(0.62, 1 + 0.075 * p);
+}
+function profileStats(dist, elevRaw, paceSecPerKm, factor = gapFactor, splitM = 1000) {
   const step = dist.length > 1 ? dist[1] - dist[0] : 1;
   const elev = smooth(elevRaw, Math.max(3, Math.round(60 / step) | 1));
   let up = 0, down = 0, ref = elev[0], time = 0, maxG = 0;
-  const splits = []; let kmUp = 0, kmDown = 0, kmTime = 0, nextKm = 1000, kmRef = elev[0];
+  const splits = []; let kmUp = 0, kmDown = 0, kmTime = 0, nextKm = splitM, kmRef = elev[0];
   const gW = Math.max(1, Math.round(100 / step)); // grade over ~100 m
   for (let i = 1; i < elev.length; i++) {
     const dz = elev[i] - ref;
@@ -908,18 +1012,18 @@ function profileStats(dist, elevRaw, paceSecPerKm) {
     const a = Math.max(0, i - gW), b = Math.min(elev.length - 1, i + gW - 1);
     const g = (dist[b] - dist[a]) > 0 ? (elev[b] - elev[a]) / (dist[b] - dist[a]) : 0;
     if (Math.abs(g) > Math.abs(maxG)) maxG = g;
-    const dx = dist[i] - dist[i - 1], t = dx / 1000 * paceSecPerKm * gapFactor(g);
+    const dx = dist[i] - dist[i - 1], t = dx / 1000 * paceSecPerKm * factor(g);
     time += t; kmTime += t;
     if (dist[i] >= nextKm || i === elev.length - 1) {
-      splits.push({ km: dist[i] >= nextKm ? nextKm / 1000 : +(dist[i] / 1000).toFixed(2), up: kmUp, down: kmDown, time: kmTime, total: time, partial: dist[i] < nextKm, len: dist[i] - (nextKm - 1000) });
-      kmUp = kmDown = kmTime = 0; nextKm += 1000;
+      splits.push({ km: dist[i] >= nextKm ? nextKm / 1000 : +(dist[i] / 1000).toFixed(2), up: kmUp, down: kmDown, time: kmTime, total: time, partial: dist[i] < nextKm, len: dist[i] - (nextKm - splitM) });
+      kmUp = kmDown = kmTime = 0; nextKm += splitM;
     }
   }
   return { up, down, time, min: Math.min(...elev), max: Math.max(...elev), maxGrade: maxG, elev, splits };
 }
 
 /* ---- GPX ---- */
-function toGPX(name, coords, elevFn) {
+function toGPX(name, coords, elevFn, type = 'running', desc = '') {
   const esc = s => s.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const pts = coords.map((c, i) => {
     const e = elevFn ? elevFn(i) : null;
@@ -927,10 +1031,10 @@ function toGPX(name, coords, elevFn) {
   }).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Loop Runner" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
-  <metadata><name>${esc(name)}</name><time>${new Date().toISOString()}</time></metadata>
+  <metadata><name>${esc(name)}</name>${desc ? `<desc>${esc(desc)}</desc>` : ''}<time>${new Date().toISOString()}</time></metadata>
   <trk>
-    <name>${esc(name)}</name>
-    <type>running</type>
+    <name>${esc(name)}</name>${desc ? `\n    <desc>${esc(desc)}</desc>` : ''}
+    <type>${type}</type>
     <trkseg>
 ${pts}
     </trkseg>
@@ -966,8 +1070,8 @@ async function readWithProgress(res, onBytes) {
   for (const c of chunks) { all.set(c, o); o += c.length; }
   return new TextDecoder().decode(all);
 }
-async function fetchOSM(area, onBytes) {
-  const body = 'data=' + encodeURIComponent(overpassQuery(area));
+async function fetchOSM(area, onBytes, layer = 'run') {
+  const body = 'data=' + encodeURIComponent(overpassQuery(area, layer));
   let lastErr;
   for (const url of OVERPASS) {
     try {
@@ -1005,10 +1109,11 @@ function tilesForCircle(lat, lon, r) {
 }
 const KEEP_TAGS = new Set(['highway', 'foot', 'access', 'sidewalk', 'sidewalk:both', 'sidewalk:left', 'sidewalk:right', 'surface', 'tracktype', 'smoothness',
   'lit', 'footway', 'cycleway', 'path', 'crossing', 'crossing_ref', 'crossing:signals', 'crossing:markings', 'service', 'bicycle', 'name', 'area',
+  'oneway', 'oneway:bicycle', 'junction', 'cycleway:both', 'cycleway:left', 'cycleway:right',
   'ref', 'maxspeed', 'maxspeed:forward', 'maxspeed:backward', 'maxspeed:type', 'source:maxspeed', 'zone:maxspeed']);
 function slimTags(t) { const o = {}; for (const k in t) if (KEEP_TAGS.has(k)) o[k] = t[k]; return o; }
 /* split one Overpass answer into per-square records; a way is stored in every square it touches */
-function splitIntoTiles(osm, keys) {
+function splitIntoTiles(osm, keys, suffix = '') {
   const coords = new Map(), ntags = new Map(), out = new Map(), seen = new Map();
   for (const k of keys) { out.set(k, { nodes: [], lat: [], lon: [], ntags: [], ways: [] }); seen.set(k, new Set()); }
   for (const el of osm.elements) if (el.type === 'node') {
@@ -1018,7 +1123,7 @@ function splitIntoTiles(osm, keys) {
   for (const el of osm.elements) {
     if (el.type !== 'way' || !el.nodes) continue;
     const ks = new Set();
-    for (const id of el.nodes) { const c = coords.get(id); if (!c) continue; const [i, j] = tileIJ(c[0], c[1]), k = tileKey(i, j); if (out.has(k)) ks.add(k); }
+    for (const id of el.nodes) { const c = coords.get(id); if (!c) continue; const [i, j] = tileIJ(c[0], c[1]), k = tileKey(i, j) + suffix; if (out.has(k)) ks.add(k); }
     if (!ks.size) continue;
     const tags = slimTags(el.tags || {});
     for (const k of ks) {
@@ -1062,8 +1167,18 @@ function makeBlocks(missing) {
       else { const nb = { rows: [[i, a, b]], lastRow: i }; blobs.push(nb); taken.add(nb); }
     }
   }
+  const MAXT = 90; // squares per request
+  const chunks = [];
+  for (const bl of blobs) {
+    let cur = null, n = 0;
+    for (const row of bl.rows) {
+      const w = row[2] - row[1] + 1;
+      if (!cur || n + w > MAXT) { cur = { rows: [], lastRow: row[0] }; chunks.push(cur); n = 0; }
+      cur.rows.push(row); n += w;
+    }
+  }
   const f = x => x.toFixed(6);
-  return blobs.map(bl => {
+  return chunks.map(bl => {
     const tiles = [];
     for (const [i, a, b] of bl.rows) for (let j = a; j <= b; j++) tiles.push([i, j]);
     if (bl.rows.length === 1) { const [i, a, b] = bl.rows[0]; return { tiles, area: `${f(i * TS_LAT)},${f(a * TS_LON)},${f((i + 1) * TS_LAT)},${f((b + 1) * TS_LON)}` }; }
@@ -1095,24 +1210,29 @@ const idb = (() => {
 try { if (localStorage.getItem('lr.tileVer') !== TILE_VER) idb.clear().then(() => { try { localStorage.setItem('lr.tileVer', TILE_VER); } catch {} }); } catch {}
 const tileMem = new Map(), tileInflight = new Map();
 
-/* make sure the given squares are available: memory → phone storage → download (2 requests at a time) */
+/* make sure the given squares are available: memory → phone storage → download (2 requests at a time).
+   items: [i, j, layer] – layer 'run' (default), 'ri' or 'ro' (see overpassQuery) */
+const layerKey = (i, j, layer = 'run') => tileKey(i, j) + (layer === 'run' ? '' : '@' + layer);
 async function loadTiles(ijs, onProgress = () => {}) {
-  const result = new Map(), missing = [], waits = [];
-  for (const [i, j] of ijs) {
-    const k = tileKey(i, j);
+  const result = new Map(), missing = new Map(), waits = [];
+  for (const [i, j, layer = 'run'] of ijs) {
+    const k = layerKey(i, j, layer);
     if (tileMem.has(k)) { result.set(k, tileMem.get(k)); continue; }
     if (tileInflight.has(k)) { waits.push(tileInflight.get(k).then(d => result.set(k, d))); continue; }
     const rec = await idb.get(TILE_VER + ':' + k);
     if (rec && Date.now() - rec.t < TILE_MAX_AGE) { tileMem.set(k, rec.d); result.set(k, rec.d); }
-    else missing.push([i, j]);
+    else { if (!missing.has(layer)) missing.set(layer, []); missing.get(layer).push([i, j]); }
   }
-  const blocks = makeBlocks(missing), total = blocks.length;
+  const blocks = [];
+  for (const [layer, list] of missing) for (const b of makeBlocks(list)) blocks.push({ ...b, layer });
+  const total = blocks.length;
   let done = 0;
   onProgress(0, total, 0);
   const runBlock = async blk => {
-    const keys = new Set(blk.tiles.map(([i, j]) => tileKey(i, j)));
-    const p = fetchOSM(blk.area, bytes => onProgress(done, total, bytes)).then(osm => {
-      const split = splitIntoTiles(osm, keys);
+    const suffix = blk.layer === 'run' ? '' : '@' + blk.layer;
+    const keys = new Set(blk.tiles.map(([i, j]) => tileKey(i, j) + suffix));
+    const p = fetchOSM(blk.area, bytes => onProgress(done, total, bytes), blk.layer).then(osm => {
+      const split = splitIntoTiles(osm, keys, suffix);
       for (const [k, d] of split) { tileMem.set(k, d); idb.put(TILE_VER + ':' + k, { t: Date.now(), d }); }
       return split;
     });
@@ -1122,7 +1242,7 @@ async function loadTiles(ijs, onProgress = () => {}) {
   };
   const queue = blocks.slice();
   await Promise.all([...[0, 1].map(async () => { while (queue.length) await runBlock(queue.shift()); }), ...waits]);
-  return { tiles: ijs.map(([i, j]) => result.get(tileKey(i, j))).filter(Boolean), downloaded: total };
+  return { tiles: ijs.map(([i, j, layer]) => result.get(layerKey(i, j, layer))).filter(Boolean), downloaded: total };
 }
 
 /* Elevation, source 1: Terrain Tiles (Mapzen / AWS Open Data). Map-style PNG tiles with heights
@@ -1200,7 +1320,7 @@ const store = {
 const OPT_COLORS = ['#f97316', '#2563eb', '#9333ea'];
 const OPT_NAMES = ['A', 'B', 'C'];
 const state = { start: null, G: null, gBox: null, EG: null, opts: [], sel: 0, busy: false };
-const prefs = Object.assign({ terrain: 'any', surface: 'any', avoidMain: true, allowSafe: true, fast: '80', lit: false, avoidSteps: false, dist: 10, pace: '5:00' }, store.get('prefs', {}));
+const prefs = Object.assign({ terrain: 'any', surface: 'any', avoidMain: true, allowSafe: true, fast: '80', mode: 'run', bike: 'road', rideTerrain: 'any', rideDist: 60, rideSpeed: '25', lit: false, avoidSteps: false, dist: 10, pace: '5:00' }, store.get('prefs', {}));
 const isMobile = () => !window.matchMedia('(min-width:960px)').matches;
 
 const map = L.map('map', { zoomControl: !('ontouchstart' in window) }).setView([51.505, -0.09], 13);
@@ -1244,7 +1364,37 @@ $('#locBtn').onclick = () => locate();
 
 /* ---------- controls ---------- */
 function savePrefs() { store.set('prefs', prefs); paintPrefSummary(); }
+/* Run / Ride: each has its own distance range and settings */
+const MODES = {
+  run: { min: 2, max: 50, step: 0.5, quick: [5, 8, 10, 15, 21], distKey: 'dist' },
+  ride: { min: 10, max: 200, step: 5, quick: [25, 40, 60, 80, 100], distKey: 'rideDist' },
+};
+const isRide = () => prefs.mode === 'ride';
+const curDist = () => prefs[MODES[prefs.mode].distKey];
+function setMode(m, first) {
+  if (!first && m === prefs.mode) return;
+  prefs.mode = m;
+  document.body.classList.toggle('ride', m === 'ride');
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m));
+  const M = MODES[m], d = $('#dist');
+  d.min = M.min; d.max = M.max; d.step = M.step;
+  $('#quick').innerHTML = M.quick.map(k => `<button data-k="${k}">${k}k</button>`).join('');
+  $('#lTime').textContent = m === 'ride' ? 'Time' : 'Time @ GAP';
+  $('#lPace').textContent = m === 'ride' ? 'Avg speed' : 'Avg pace';
+  $('#splitsLab').textContent = m === 'ride' ? '5 km splits' : 'Km splits';
+  $('#revBtn').hidden = m === 'ride'; // reversing would send you the wrong way down one-way streets
+  if (!first) {
+    state.G = null; state.gSig = null; state.opts = []; routeLayer.clearLayers(); $('#results').hidden = true; setStatus('');
+    savePrefs(); prefetchSoon();
+  }
+  paintDist();
+}
 function paintPrefSummary() {
+  if (isRide()) {
+    const t = { flat: 'Flat', any: 'Any terrain', hilly: 'Hilly' }[prefs.rideTerrain];
+    $('#prefSummary').textContent = [prefs.bike === 'gravel' ? 'Gravel bike' : 'Road bike', t, prefs.rideSpeed + ' km/h'].join(' · ');
+    return;
+  }
   const t = { flat: 'Flat', any: 'Any terrain', hilly: 'Hilly' }[prefs.terrain], s = { paved: 'Paved', any: 'Any surface', trails: 'Trails' }[prefs.surface];
   const bits = [t, s];
   if (prefs.avoidMain) bits.push('avoid busy crossings');
@@ -1260,19 +1410,29 @@ function bindSeg(name) {
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs[name] = b.dataset.v; paint(); savePrefs(); });
   paint();
 }
-bindSeg('terrain'); bindSeg('surface'); bindSeg('fast');
+bindSeg('terrain'); bindSeg('surface'); bindSeg('fast'); bindSeg('bike'); bindSeg('rideTerrain');
 for (const id of ['avoidMain', 'allowSafe', 'lit', 'avoidSteps']) {
   const el = $('#' + id); el.checked = !!prefs[id];
   el.onchange = () => { prefs[id] = el.checked; $('#allowSafe').disabled = !prefs.avoidMain; savePrefs(); };
 }
 $('#allowSafe').disabled = !prefs.avoidMain;
 function paintDist() {
-  $('#dist').value = prefs.dist; $('#distVal').textContent = prefs.dist + ' km';
-  document.querySelectorAll('#quick button').forEach(b => b.classList.toggle('on', +b.dataset.k === +prefs.dist));
+  const v = curDist();
+  $('#dist').value = v; $('#distVal').textContent = v + ' km';
+  document.querySelectorAll('#quick button').forEach(b => b.classList.toggle('on', +b.dataset.k === +v));
 }
-$('#dist').oninput = () => { prefs.dist = +$('#dist').value; paintDist(); savePrefs(); prefetchSoon(); };
-$('#quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs.dist = +b.dataset.k; paintDist(); savePrefs(); prefetchSoon(); };
-paintDist();
+const setDist = v => { prefs[MODES[prefs.mode].distKey] = v; paintDist(); savePrefs(); prefetchSoon(); };
+$('#dist').oninput = () => setDist(+$('#dist').value);
+$('#quick').onclick = e => { const b = e.target.closest('button'); if (b) setDist(+b.dataset.k); };
+document.querySelector('.modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); };
+$('#rideSpeed').value = prefs.rideSpeed;
+$('#rideSpeed').onchange = () => {
+  const v = parseFloat($('#rideSpeed').value);
+  if (!(v >= 5 && v <= 60)) { $('#rideSpeed').value = prefs.rideSpeed; return; }
+  prefs.rideSpeed = String(v); savePrefs();
+  if (state.opts.length) { state.opts.forEach(computeStats); renderOptions(); renderSelected(); }
+};
+setMode(prefs.mode, true);
 $('#pace').value = prefs.pace;
 $('#pace').onchange = () => {
   if (parsePace($('#pace').value) == null) { $('#pace').value = prefs.pace; return; }
@@ -1285,10 +1445,17 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 
 /* ---------- generation ---------- */
 const reachRadius = L => 0.32 * L + 500; // loops stay within ~31% of the distance from the start
+/* squares to load: running = full detail; riding = full detail within 8 km of home, main roads & tracks beyond */
+function tilesFor(la, lo, L) {
+  const r = reachRadius(L);
+  if (!isRide()) return tilesForCircle(la, lo, r).map(([i, j]) => [i, j, 'run']);
+  const inner = tilesForCircle(la, lo, Math.min(r, 8000)), near = new Set(inner.map(([i, j]) => tileKey(i, j)));
+  return inner.map(([i, j]) => [i, j, 'ri']).concat(tilesForCircle(la, lo, r).filter(([i, j]) => !near.has(tileKey(i, j))).map(([i, j]) => [i, j, 'ro']));
+}
 async function ensureGraph(L) {
-  const [la, lo] = state.start, r = reachRadius(L);
-  const ijs = tilesForCircle(la, lo, r), sig = ijs.map(([i, j]) => tileKey(i, j)).sort().join('|');
-  if (state.G && state.gSig && ijs.every(([i, j]) => state.gSig.has(tileKey(i, j)))) return;
+  const [la, lo] = state.start, r = reachRadius(L), mode = prefs.mode;
+  const ijs = tilesFor(la, lo, L), sig = ijs.map(t => layerKey(...t)).sort().join('|');
+  if (state.G && state.G.mode === mode && state.gSig && ijs.every(t => state.gSig.has(layerKey(...t)))) return;
   setStatus('Loading map data…'); setProgress(0.05);
   const res = await loadTiles(ijs, (d, t, bytes) => {
     if (!t) return;
@@ -1301,7 +1468,7 @@ async function ensureGraph(L) {
   const elevP = demSampler(gridPoints(gBox, 6, 6), 9, 12)
     .catch(() => fetchElevations(gridPoints(gBox, nx, ny)).then(v => { const EG = makeElevGrid(gBox, nx, ny, v); return (a, b) => elevAt(EG, a, b); }))
     .catch(() => null);
-  const G = buildGraph(tilesToOSM(res.tiles));
+  const G = buildGraph(tilesToOSM(res.tiles), mode);
   if (G.m < 20) throw new Error('No runnable paths found around here.');
   const elevFn = await elevP;
   if (elevFn) { for (let i = 0; i < G.n; i++) { const e = elevFn(G.lat[i], G.lon[i]); G.elev[i] = isFinite(e) ? e : 0; } G.hasElev = true; }
@@ -1315,7 +1482,7 @@ function prefetchSoon(delay = 1200) {
   clearTimeout(prefetchTimer);
   prefetchTimer = setTimeout(() => {
     if (!state.start || state.busy || navigator.onLine === false) return;
-    const ijs = tilesForCircle(state.start[0], state.start[1], reachRadius(prefs.dist * 1000));
+    const ijs = tilesFor(state.start[0], state.start[1], curDist() * 1000);
     loadTiles(ijs).then(refreshCacheInfo).catch(() => {});
   }, delay);
 }
@@ -1339,7 +1506,11 @@ async function addProfile(c) {
   if (!elev) source = 'none';
   c.profile = { pts: rs.pts, dist: rs.pts.map(p => p.d), elev: elev || rs.pts.map(() => 0), cum: rs.cum, total: rs.total, source, approx: source === 'approx', none: source === 'none' };
 }
-function computeStats(c) { c.stats = profileStats(c.profile.dist, c.profile.elev, parsePace(prefs.pace) || 300); }
+function computeStats(c) {
+  c.stats = c.mode === 'ride'
+    ? profileStats(c.profile.dist, c.profile.elev, 3600 / (parseFloat(prefs.rideSpeed) || 25), bikeFactor, 5000)
+    : profileStats(c.profile.dist, c.profile.elev, parsePace(prefs.pace) || 300);
+}
 
 async function generate() {
   if (state.busy) return;
@@ -1348,32 +1519,35 @@ async function generate() {
     if (navigator.geolocation) { locate(generate); return; }
     setStatus('Set a start point first: use your location, or tap the map.', true); return;
   }
-  if (!parsePace(prefs.pace)) { setStatus('Pace should look like 5:00', true); return; }
+  if (!isRide() && !parsePace(prefs.pace)) { setStatus('Pace should look like 5:00', true); return; }
   state.busy = true; $('#genBtn').disabled = true; $('#againBtn').disabled = true;
-  const L = prefs.dist * 1000;
+  const L = curDist() * 1000;
   try {
     await ensureGraph(L);
     const G = state.G;
-    const rp = { ...prefs, L };
+    const rp = isRide()
+      ? { mode: 'ride', bike: prefs.bike, terrain: prefs.rideTerrain, surface: 'any', avoidMain: true, allowSafe: true, fast: '80', L }
+      : { ...prefs, mode: 'run', L };
     computeCosts(G, rp);
     const big = Math.max(...G.compSize);
     const start = nearestNode(G, state.start[0], state.start[1], 600, i => G.compSize[G.comp[i]] >= Math.min(500, big * 0.3));
     if (start < 0) throw new Error('No path or street within 600 m of the start point.');
     setStatus('Designing loops…'); setProgress(0.35); await tick();
-    const cands = await generateCandidates(G, start, L, rp, { count: 10, tick, onProgress: p => setProgress(0.35 + p * 0.5) });
+    const cands = await generateCandidates(G, start, L, rp, { count: isRide() ? 8 : 10, tick, onProgress: p => setProgress(0.35 + p * 0.5) });
     if (!cands.length) throw new Error("Couldn't make a loop of that length here — try another distance or start point.");
     // prefer loops within ~7% of the asked distance, then the rest by score
     const near = cands.filter(c => Math.abs(c.err) <= 0.07), far = cands.filter(c => Math.abs(c.err) > 0.07);
     const picks = near.concat(far).slice(0, 3);
     setStatus('Fetching elevation…'); setProgress(0.9);
     await Promise.all(picks.map(addProfile));
+    picks.forEach(c => { c.mode = rp.mode; c.made = new Date(); });
     picks.forEach(computeStats);
     assignBadges(picks, L);
     state.opts = picks; state.sel = 0;
     $('#results').hidden = false;
     renderOptions(); drawRoutes(true); renderSelected();
     setStatus(picks.length < 3 ? `Only ${picks.length} distinct loop${picks.length > 1 ? 's' : ''} found here.` : '');
-    if (!G.hasElev && prefs.terrain !== 'any') setStatus('Elevation unavailable — terrain preference ignored.');
+    if (!G.hasElev && (isRide() ? prefs.rideTerrain : prefs.terrain) !== 'any') setStatus('Elevation unavailable — terrain preference ignored.');
     map.invalidateSize();
     if (isMobile()) $('#mapwrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
@@ -1389,10 +1563,10 @@ $('#againBtn').onclick = () => { if (isMobile()) window.scrollTo({ top: 0, behav
 function assignBadges(opts, L) {
   opts.forEach(o => o.badge = '');
   const rules = [
-    prefs.terrain === 'hilly' ? ['Hilliest', o => -o.stats.up] : ['Flattest', o => o.stats.up],
-    ['Most paths', o => -o.pathShare],
+    (isRide() ? prefs.rideTerrain : prefs.terrain) === 'hilly' ? ['Hilliest', o => -o.stats.up] : ['Flattest', o => o.stats.up],
+    [isRide() ? 'Most cycleways' : 'Most paths', o => -o.pathShare],
     ['Fewest crossings', o => o.crossings.filter(x => x.safe < 2).length + o.crossings.length * 0.01],
-    [`Closest to ${prefs.dist}k`, o => Math.abs(o.profile.total - L)],
+    [`Closest to ${curDist()}k`, o => Math.abs(o.profile.total - L)],
     ['Quietest', o => o.majorShare],
   ];
   for (const [label, key] of rules) {
@@ -1451,6 +1625,7 @@ function drawRoutes(fit) {
     L.marker([a.lat, a.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="arrowIcon" style="transform:rotate(${brg - 90}deg)">➤</div>`, iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(routeLayer);
   }
   for (const x of c.crossings) {
+    if (c.mode === 'ride' && (x.safe >= 2 || x.level < 3)) continue; // only flag the risky ones when riding
     const xc = x.safe >= 3 ? '#16a34a' : x.safe === 2 ? '#d97706' : '#dc2626';
     const road = [x.name, x.kmh ? `${x.kmh} km/h` : ''].filter(Boolean).join(', ');
     const label = (x.safe >= 3 ? 'Crossing with lights' : x.safe === 2 ? 'Zebra / marked crossing' : 'Busy road, no mapped crossing') + (road ? ` · ${road}` : '');
@@ -1459,6 +1634,18 @@ function drawRoutes(fit) {
   if (fit) map.fitBounds(L.latLngBounds(all), { padding: [24, 24] });
 }
 
+function renderRideChips(c, P) {
+  const chips = [[`${Math.round(c.pathShare * 100)}% cycleways & paths`, c.pathShare > 0.2 ? 'good' : '']];
+  if (c.majorShare > 0.05) chips.push([`${Math.round(c.majorShare * 100)}% on A/B roads`, c.majorShare > 0.25 ? 'warn' : '']);
+  if (c.fastLen >= 200) chips.push([`${(c.fastLen / 1000).toFixed(1)} km on roads up to ${c.fastMax} km/h`, 'warn']);
+  const tricky = c.crossings.filter(x => x.safe < 2 && x.level >= 3).length;
+  if (tricky) chips.push([`${tricky} busy junction${tricky > 1 ? 's' : ''} without lights`, 'warn']);
+  if (c.unpavedShare > 0.03) chips.push([`${Math.round(c.unpavedShare * 100)}% unpaved`, prefs.bike === 'gravel' ? 'good' : 'warn']);
+  chips.push([c.overlap < 0.05 ? 'No doubling back' : `${Math.round(c.overlap * 100)}% repeated`, c.overlap < 0.05 ? 'good' : 'warn']);
+  if (P.approx) chips.push(['Elevation approximate', 'warn']);
+  if (P.none) chips.push(['No elevation data', 'warn']);
+  $('#chips').innerHTML = chips.map(([t, k]) => `<span class="chip ${k}">${t}</span>`).join('');
+}
 function renderSelected() {
   const c = state.opts[state.sel], P = c.profile, S = c.stats;
   $('#rDot').style.background = OPT_COLORS[state.sel];
@@ -1466,9 +1653,11 @@ function renderSelected() {
   $('#sDist').textContent = (P.total / 1000).toFixed(2) + ' km';
   $('#sTime').textContent = fmtTime(S.time);
   $('#sUp').textContent = P.none ? '–' : Math.round(S.up) + ' m';
-  $('#sPace').textContent = fmtTime(S.time / (P.total / 1000)) + '/km';
+  $('#sPace').textContent = c.mode === 'ride' ? (P.total / S.time * 3.6).toFixed(1) + ' km/h' : fmtTime(S.time / (P.total / 1000)) + '/km';
   $('#minor').textContent = P.none ? 'Elevation unavailable right now — time shown is for flat ground.' : `Lowest ${Math.round(S.min)} m · Highest ${Math.round(S.max)} m · Steepest ${(Math.abs(S.maxGrade) * 100).toFixed(1)}% · Descent ${Math.round(S.down)} m`;
   const unsafe = c.crossings.filter(x => x.safe < 2).length, safe = c.crossings.length - unsafe;
+  if (c.mode === 'ride') { renderRideChips(c, P); }
+  else {
   const chips = [[`${Math.round(c.pathShare * 100)}% paths / mapped pavements`, 'good']];
   if (c.majorShare > 0.02) chips.push([`${Math.round(c.majorShare * 100)}% along main roads`, 'warn']);
   if (c.fastLen >= 50) chips.push([`${(c.fastLen / 1000).toFixed(1)} km on or beside ${c.fastMax} km/h roads`, c.fastMax >= 80 ? 'bad' : 'warn']);
@@ -1480,6 +1669,7 @@ function renderSelected() {
   if (P.approx) chips.push(['Elevation approximate', 'warn']);
   if (P.none) chips.push(['No elevation data', 'warn']);
   $('#chips').innerHTML = chips.map(([t, k]) => `<span class="chip ${k}">${t}</span>`).join('');
+  }
   $('#splits tbody').innerHTML = S.splits.map(s => `<tr><td>${s.partial ? s.km.toFixed(2) : s.km}</td><td>+${Math.round(s.up)}</td><td>−${Math.round(s.down)}</td><td>${fmtTime(s.time)}</td><td>${fmtTime(s.total)}</td></tr>`).join('');
   drawChart();
 }
@@ -1536,16 +1726,21 @@ window.addEventListener('resize', () => drawChart());
 function currentGPX() {
   const c = state.opts[state.sel], P = c.profile, E = c.stats.elev;
   const elevFor = P.none ? null : i => { const d = P.cum[i], k = Math.min(E.length - 1, Math.round(d / P.total * (E.length - 1))); return E[k]; };
-  const km = (P.total / 1000).toFixed(1), day = new Date().toISOString().slice(0, 10);
-  const name = c.name ? `Loop ${km}km via ${c.name}` : `Loop ${km}km ${day}`;
-  return { name, file: `Loop_${km}km_${OPT_NAMES[state.sel]}_${day}.gpx`, xml: toGPX(name, c.coords, elevFor) };
+  // e.g. "Run 10.2k · 8 Dec 14:05" – the time you made it, so the newest one is easy to spot on the watch
+  const km = (P.total / 1000).toFixed(1), t = c.made || new Date(), ride = c.mode === 'ride';
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  const name = `${ride ? 'Ride' : 'Run'} ${km}k · ${t.getDate()} ${MON[t.getMonth()]} ${hm}`;
+  const desc = `Option ${OPT_NAMES[state.sel]}${c.name ? ' via ' + c.name : ''} · made with Loop Runner`;
+  const file = `${ride ? 'Ride' : 'Run'}_${km}k_${t.getDate()}${MON[t.getMonth()]}_${hm.replace(':', '')}_${OPT_NAMES[state.sel]}.gpx`;
+  return { name, file, xml: toGPX(name, c.coords, elevFor, ride ? 'cycling' : 'running', desc) };
 }
 function downloadGPX(g) {
   const url = URL.createObjectURL(new Blob([g.xml], { type: 'application/gpx+xml' }));
   const a = document.createElement('a'); a.href = url; a.download = g.file; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-$('#gpxBtn').onclick = () => { const g = currentGPX(); downloadGPX(g); toast('GPX saved to Downloads'); };
+$('#gpxBtn').onclick = () => { const g = currentGPX(); downloadGPX(g); toast(`Saved as “${g.name}”`); };
 
 $('#garminBtn').onclick = async () => {
   const g = currentGPX();
@@ -1557,7 +1752,7 @@ $('#garminBtn').onclick = async () => {
   }
   // Android Chrome can't share GPX files, so download it and open it with Garmin Connect
   downloadGPX(g);
-  if (store.get('garminHelpSeen', false)) toast('Downloading… tap “Open” to send it to Garmin Connect', 5000);
+  if (store.get('garminHelpSeen', false)) toast(`Downloading “${g.name}”… tap “Open” to send it to Garmin Connect`, 5000);
   else $('#garminSheet').hidden = false;
 };
 $('#gsOk').onclick = () => { if ($('#gsHide').checked) store.set('garminHelpSeen', true); $('#garminSheet').hidden = true; };
