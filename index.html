@@ -197,8 +197,11 @@
         <div class="seg" data-pref="terrain"><button data-v="flat">Flat</button><button data-v="any">Any</button><button data-v="hilly">Hilly</button></div>
         <div class="lab">Surface</div>
         <div class="seg" data-pref="surface"><button data-v="paved">Paved</button><button data-v="any">Any</button><button data-v="trails">Trails</button></div>
-        <label class="tog"><span>Avoid crossing main roads<small>A/B roads (primary, secondary, trunk)</small></span><input type="checkbox" id="avoidMain"></label>
-        <label class="tog"><span>Zebra &amp; light crossings OK<small>Mapped pedestrian crossings are allowed</small></span><input type="checkbox" id="allowSafe"></label>
+        <label class="tog"><span>Avoid crossing busy roads<small>A/B roads, and any road 60 km/h (40 mph) or faster</small></span><input type="checkbox" id="avoidMain"></label>
+        <label class="tog"><span>Light &amp; zebra crossings OK<small>Only zebras on roads under 80 km/h (50 mph)</small></span><input type="checkbox" id="allowSafe"></label>
+        <div class="lab">Keep away from fast roads</div>
+        <div class="seg" data-pref="fast"><button data-v="any">Don't mind</button><button data-v="80">80+ km/h</button><button data-v="60">60+ km/h</button></div>
+        <div class="hint">80 km/h ≈ 50 mph · 60 km/h ≈ 40 mph. Speed limits come from OpenStreetMap; where none is mapped, they're guessed from the road type.</div>
         <label class="tog"><span>Prefer lit routes<small>For dark-evening runs</small></span><input type="checkbox" id="lit"></label>
         <label class="tog"><span>Avoid steps</span><input type="checkbox" id="avoidSteps"></label>
         <div class="tog"><span>Saved map data<small id="cacheInfo">…</small></span><button id="clearCache" class="btn" style="height:38px;flex:none">Clear</button></div>
@@ -323,7 +326,8 @@ function wayInfo(t) {
   const hasSidewalk = sides.some(s => /^(yes|both|left|right)$/.test(s));
   const sepSidewalk = !hasSidewalk && sides.some(s => s === 'separate');
   const noSidewalk = !hasSidewalk && !sepSidewalk && sides.length > 0 && sides.every(s => /^(no|none)$/.test(s));
-  const major = MAJOR.has(hw);
+  const sp = speedOf(t), danger = roadDanger(hw, sp.kmh);
+  const major = danger >= 2;
   if (/^trunk/.test(hw) && !hasSidewalk && !sepSidewalk && !footYes) return null; // no running along trunk roads w/o pavement
   let cls;
   if (hw === 'steps') cls = 'steps';
@@ -331,7 +335,7 @@ function wayInfo(t) {
   else if (/^(living_street|residential|unclassified|road)$/.test(hw)) cls = 'quiet';
   else if (hw === 'service') cls = 'service';
   else if (/^tertiary/.test(hw)) cls = 'tertiary';
-  else if (major) cls = 'major';
+  else if (MAJOR.has(hw)) cls = 'major';
   else return null;
   const s = (t.surface || '').toLowerCase();
   let unpaved = UNPAVED.has(s);
@@ -340,8 +344,47 @@ function wayInfo(t) {
   const rough = ROUGH.has(s) || /^grade[45]$/.test(t.tracktype || '') || /^(bad|very_bad|horrible|very_horrible|impassable)$/.test(t.smoothness || '');
   const lit = t.lit === 'yes' || t.lit === '24/7' || t.lit === 'automatic' ? 1 : t.lit === 'no' ? -1 : 0;
   const isCross = t.footway === 'crossing' || t.cycleway === 'crossing' || t.path === 'crossing';
-  return { hw, cls, major, unpaved, rough, lit, hasSidewalk, sepSidewalk, noSidewalk, footYes,
-    service: t.service || '', crossSafe: isCross ? crossingSafety(t) : 0, name: t.name || '' };
+  return { hw, cls, major, danger, kmh: sp.kmh, kmhEst: sp.est, unpaved, rough, lit, hasSidewalk, sepSidewalk, noSidewalk, footYes,
+    service: t.service || '', crossSafe: isCross ? crossingSafety(t) : 0, name: t.name || t.ref || '' };
+}
+
+/* ---- speed limits (km/h) from OpenStreetMap maxspeed tags ---- */
+const ROAD_HW = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|road|service)(_link)?$/;
+const IMPLICIT_KMH = { 'gb:nsl_single': 97, 'gb:nsl_dual': 113, 'gb:nsl_restricted': 48, 'gb:motorway': 113, 'gb:urban': 48,
+  'ie:rural': 80, 'ie:regional': 80, 'ie:national': 100, 'ie:urban': 50, 'de:rural': 100, 'at:rural': 100, 'nl:rural': 80,
+  'be-vlg:rural': 70, 'be-wal:rural': 90, 'fr:rural': 80, 'dk:rural': 80, 'ch:rural': 80, 'it:rural': 90, 'es:rural': 90 };
+function parseSpeed(v) {
+  if (!v) return 0;
+  v = String(v).trim().toLowerCase().split(';')[0].trim();
+  if (v === 'walk' || v === 'living_street') return 10;
+  if (v === 'none') return 130;
+  let m = v.match(/^(\d+(?:\.\d+)?)\s*(mph|km\/h|kmh|kph)?$/);
+  if (m) return Math.round(+m[1] * (m[2] === 'mph' ? 1.609 : 1));
+  m = v.match(/zone:?(\d+)/); if (m) return Math.round(+m[1] * (/^gb/.test(v) ? 1.609 : 1));
+  if (IMPLICIT_KMH[v]) return IMPLICIT_KMH[v];
+  if (/:urban$/.test(v)) return 50;
+  if (/:rural$/.test(v)) return 80;
+  if (/:trunk$/.test(v)) return 100;
+  if (/:motorway$/.test(v)) return 120;
+  return 0;
+}
+/* { kmh, est } – est = guessed from road type because no limit is mapped */
+function speedOf(t) {
+  const hw = t.highway || '';
+  if (!ROAD_HW.test(hw)) return { kmh: 0, est: false };
+  let k = parseSpeed(t.maxspeed) || Math.max(parseSpeed(t['maxspeed:forward']), parseSpeed(t['maxspeed:backward']));
+  if (!k) k = parseSpeed(t['maxspeed:type']) || parseSpeed(t['source:maxspeed']) || parseSpeed(t['zone:maxspeed']);
+  if (k) return { kmh: k, est: false };
+  const urban = t.lit === 'yes' || t.sidewalk && !/^(no|none)$/.test(t.sidewalk);
+  const guess = /^trunk/.test(hw) ? (urban ? 70 : 100) : /^primary/.test(hw) ? (urban ? 50 : 80) : /^secondary/.test(hw) ? (urban ? 50 : 70) : /^tertiary/.test(hw) ? 50 : 0;
+  return { kmh: guess, est: true };
+}
+/* 0 quiet · 1 tertiary-ish · 2 busy (B road / 60 km/h+) · 3 very busy (A road, trunk / 80 km/h+) */
+/* (fast country lanes stay 0 here: they're easy to cross; running along them is handled by the fast-road setting) */
+function roadDanger(hw, kmh) {
+  let d = /^(trunk|primary|motorway)/.test(hw) ? 3 : /^secondary/.test(hw) ? 2 : /^tertiary/.test(hw) ? 1 : 0;
+  if (d && kmh >= 80) d = 3; else if (d && kmh >= 60) d = Math.max(d, 2);
+  return d;
 }
 /* 0 = no info, 1 = unmarked crossing, 2 = zebra / marked, 3 = traffic lights */
 function crossingSafety(t) {
@@ -363,11 +406,12 @@ function buildGraph(osm) {
     } else if (el.type === 'way' && el.tags && el.nodes) ways.push(el);
   }
   const idx = new Map(), lat = [], lon = [], majorNodeTmp = [], nodeSafeTmp = [], osmIds = [];
+  const nDirX = [], nDirY = [], nKmh = [], nName = new Map(), fastSegs = [];
   const node = id => {
     let i = idx.get(id);
     if (i === undefined) {
       const c = coords.get(id); if (!c) return -1;
-      i = lat.length; idx.set(id, i); lat.push(c[0]); lon.push(c[1]); majorNodeTmp.push(0); osmIds.push(id);
+      i = lat.length; idx.set(id, i); lat.push(c[0]); lon.push(c[1]); majorNodeTmp.push(0); osmIds.push(id); nDirX.push(0); nDirY.push(0); nKmh.push(0);
       nodeSafeTmp.push(crossingSafety(ntags.get(id)));
     }
     return i;
@@ -375,9 +419,24 @@ function buildGraph(osm) {
   const eu = [], ev = [], elen = [], einfo = [];
   for (const w of ways) {
     const info = wayInfo(w.tags);
-    const isMajorRoad = MAJOR.has(w.tags.highway);
-    // even if not runnable, main roads mark their nodes so crossings are detected
-    if (isMajorRoad) for (const id of w.nodes) { const i = node(id); if (i >= 0) majorNodeTmp[i] = 1; }
+    const sp = speedOf(w.tags), danger = roadDanger(w.tags.highway, sp.kmh);
+    // even if not runnable, busy roads mark their nodes (level, direction, name, speed) so crossings are detected
+    if (danger > 0 || sp.kmh >= 60) {
+      const ids = w.nodes.map(node);
+      for (let k = 0; k < ids.length; k++) {
+        const i = ids[k]; if (i < 0) continue;
+        if (sp.kmh > nKmh[i]) nKmh[i] = sp.kmh;
+        if (danger < majorNodeTmp[i]) continue;
+        const a = ids[Math.max(0, k - 1)], b = ids[Math.min(ids.length - 1, k + 1)];
+        if (a >= 0 && b >= 0 && a !== b) {
+          const cx = Math.cos(toRad(lat[i])), dx = (lon[b] - lon[a]) * cx, dy = lat[b] - lat[a], l = Math.hypot(dx, dy) || 1;
+          nDirX[i] = dx / l; nDirY[i] = dy / l;
+        }
+        majorNodeTmp[i] = danger;
+        if (danger >= 2) nName.set(i, w.tags.name || w.tags.ref || '');
+      }
+      if (sp.kmh >= 60) for (let k = 1; k < ids.length; k++) if (ids[k - 1] >= 0 && ids[k] >= 0) fastSegs.push(ids[k - 1], ids[k], sp.kmh);
+    }
     if (!info) continue;
     let prev = -1;
     for (const id of w.nodes) {
@@ -422,8 +481,35 @@ function buildGraph(osm) {
     const gx = Math.floor((lon[i] - minLon) * mPerLon / cell), gy = Math.floor((lat[i] - minLat) * 111320 / cell);
     const k = key(gx, gy); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i);
   }
+  // paths / quiet streets running beside a fast road (within ~18 m): store that road's limit per edge
+  const beside = new Uint8Array(m);
+  if (fastSegs.length) {
+    const C = 60, mLon = 111320 * Math.cos(toRad(midLat || 0)), sg = new Map();
+    const X = i => (lon[i] - minLon) * mLon, Y = i => (lat[i] - minLat) * 111320;
+    for (let s = 0; s < fastSegs.length; s += 3) {
+      const a = fastSegs[s], b = fastSegs[s + 1];
+      const x0 = Math.floor(Math.min(X(a), X(b)) / C), x1 = Math.floor(Math.max(X(a), X(b)) / C);
+      const y0 = Math.floor(Math.min(Y(a), Y(b)) / C), y1 = Math.floor(Math.max(Y(a), Y(b)) / C);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) continue;
+      for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const k = key(gx, gy); let l = sg.get(k); if (!l) sg.set(k, l = []); l.push(s); }
+    }
+    for (let e = 0; e < m; e++) {
+      if (einfo[e].kmh >= 60 || elen[e] < 8) continue;
+      const px = (X(eu[e]) + X(ev[e])) / 2, py = (Y(eu[e]) + Y(ev[e])) / 2;
+      const l = sg.get(key(Math.floor(px / C), Math.floor(py / C))); if (!l) continue;
+      let best = 0;
+      for (const s of l) {
+        const kmh = fastSegs[s + 2]; if (kmh <= best) continue;
+        const ax = X(fastSegs[s]), ay = Y(fastSegs[s]), bx = X(fastSegs[s + 1]), by = Y(fastSegs[s + 1]);
+        const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L2));
+        if (Math.hypot(px - ax - t * vx, py - ay - t * vy) < 18) best = kmh;
+      }
+      beside[e] = Math.min(255, best);
+    }
+  }
   return {
     n, m, lat: Float64Array.from(lat), lon: Float64Array.from(lon), osmIds,
+    dirX: Float32Array.from(nDirX), dirY: Float32Array.from(nDirY), nodeKmh: Uint8Array.from(nKmh.map(k => Math.min(255, k))), nodeName: nName, beside,
     eu: Int32Array.from(eu), ev: Int32Array.from(ev), elen: Float64Array.from(elen), einfo,
     off, adj, deg, comp, compSize,
     majorNode: Uint8Array.from(majorNodeTmp), nodeSafe: Uint8Array.from(nodeSafeTmp),
@@ -479,7 +565,8 @@ function applyElevation(G, EG) {
 }
 
 /* ---- per-edge cost multiplier from preferences ---- */
-function edgeMult(info, prefs, grade) {
+const fastLimit = prefs => prefs.fast === '60' ? 60 : prefs.fast === '80' ? 80 : 0;
+function edgeMult(info, prefs, grade, beside = 0) {
   let m;
   switch (info.cls) {
     case 'path': m = 1.0; break;
@@ -496,6 +583,13 @@ function edgeMult(info, prefs, grade) {
     else if (info.sepSidewalk) m *= 1.3; // pavement drawn separately – use that instead
   }
   if (info.hw === 'cycleway' && !info.footYes) m *= 1.15;
+  const T = fastLimit(prefs);
+  if (T && info.kmh >= T) { // running along a fast road
+    if (info.footYes && !info.hasSidewalk) m *= 3;
+    else if (info.hasSidewalk) m *= 2.5;
+    else if (info.sepSidewalk) m *= 4; // use the separately-mapped pavement instead
+    else m *= 8;
+  } else if (T && beside >= T) m *= 1.5; // separate path, but right next to it
   if (prefs.surface === 'paved') { if (info.unpaved) m *= info.rough ? 2.2 : 1.6; }
   else if (prefs.surface === 'trails') { if (!info.unpaved) m *= info.cls === 'path' ? 1.25 : 1.6; }
   else if (info.rough) m *= 1.2;
@@ -510,20 +604,76 @@ function computeCosts(G, prefs) {
   for (let e = 0; e < G.m; e++) {
     const len = G.elen[e];
     const grade = G.hasElev && len > 1 ? (G.elev[G.ev[e]] - G.elev[G.eu[e]]) / len : 0;
-    const mult = edgeMult(G.einfo[e], prefs, grade);
+    const mult = edgeMult(G.einfo[e], prefs, grade, G.beside ? G.beside[e] : 0);
     G.ecost[e] = len * mult;
     if (mult < minMult) minMult = mult;
   }
   G.minMult = Math.min(1, minMult) * 0.98;
   G.prefs = prefs;
 }
-/* penalty (in metres of running) for stepping from a minor way onto a main-road node */
-function crossPenalty(G, e, v, prefs) {
-  if (G.einfo[e].major || !G.majorNode[v]) return 0;
+/* ---- crossings ----
+   A route "touches" a busy road (level ≥ 2) at node a, maybe runs along it, and leaves at node b.
+   It has crossed the road if it arrived on one side and left on the other. */
+const BUSY = 2;
+function sideOf(G, i, dx, dy, j) {
+  const cx = Math.cos(toRad(G.lat[i])), vx = (G.lon[j] - G.lon[i]) * cx, vy = G.lat[j] - G.lat[i];
+  const l1 = Math.hypot(dx, dy), l2 = Math.hypot(vx, vy);
+  if (!l1 || !l2) return 0;
+  const sn = (dx * vy - dy * vx) / (l1 * l2);
+  return sn > 0.26 ? 1 : sn < -0.26 ? -1 : 0;
+}
+function dirFrom(G, i, j) { const cx = Math.cos(toRad(G.lat[i])); return [(G.lon[j] - G.lon[i]) * cx, G.lat[j] - G.lat[i]]; }
+/* p → a … (along road) … b → q.  run = nodes a..b (a === b for a straight-over crossing) */
+function evalCrossing(G, p, run, q, eIn, eOut) {
+  const a = run[0], b = run[run.length - 1];
+  let crossed;
+  if (run.length === 1) {
+    const dx = G.dirX[a], dy = G.dirY[a];
+    const sp = sideOf(G, a, dx, dy, p), sq = sideOf(G, a, dx, dy, q);
+    crossed = sp === 0 || sq === 0 ? true : sp !== sq;
+  } else {
+    const [ax, ay] = dirFrom(G, a, run[1]), [bx, by] = dirFrom(G, run[run.length - 2], b);
+    const sp = sideOf(G, a, ax, ay, p), sq = sideOf(G, b, bx, by, q);
+    crossed = sp !== 0 && sq !== 0 && sp !== sq;
+  }
+  if (!crossed) return null;
+  let level = 0, safe = Math.max(G.einfo[eIn].crossSafe, G.einfo[eOut].crossSafe), kmh = 0, at = a;
+  for (const v of run) {
+    if (G.majorNode[v] > level) { level = G.majorNode[v]; at = v; }
+    if (G.nodeSafe[v] > safe) safe = G.nodeSafe[v];
+    if (G.nodeKmh[v] > kmh) kmh = G.nodeKmh[v];
+  }
+  if (run.length > 1) at = b;
+  return { level, safe, kmh, at };
+}
+/* penalty in metres of running */
+function crossCost(x, prefs) {
+  const L = prefs.L || 10000;
+  if (!prefs.avoidMain) return x.safe >= 2 ? 5 : 25;
+  if (prefs.allowSafe && x.safe >= 3) return 30;
+  if (prefs.allowSafe && x.safe === 2) return x.kmh >= 80 ? 600 : 60; // zebra across an 80 km/h road is still risky
+  return x.level >= 3 ? Math.max(3000, 0.6 * L) : Math.max(2000, 0.4 * L);
+}
+/* small cost for stepping onto a tertiary-ish road (level 1) from a path / quiet street */
+function minorTouchCost(G, e, v, prefs) {
+  if (G.majorNode[v] !== 1 || G.einfo[e].danger >= 1) return 0;
   const safe = Math.max(G.nodeSafe[v], G.einfo[e].crossSafe);
-  if (!prefs.avoidMain) return safe >= 2 ? 5 : 25;
-  if (prefs.allowSafe && safe >= 2) return safe === 3 ? 40 : 60;
-  return 700;
+  return prefs.avoidMain ? (safe >= 2 ? 5 : 60) : 0;
+}
+/* used inside A*: we're at u (reached via prevE) and about to leave the busy road via edge eOut */
+function exitPenalty(G, u, eOut, v, src, prefs) {
+  if (G.einfo[eOut].danger >= BUSY) return 0; // still on the road
+  const { prevE, eu, ev } = G;
+  const run = [u];
+  let cur = u, guard = 0;
+  while (true) {
+    const e = prevE[cur];
+    if (e < 0) return 0; // route starts on this road: nothing to cross
+    const prev = eu[e] === cur ? ev[e] : eu[e];
+    if (G.einfo[e].danger < BUSY) { run.reverse(); const x = evalCrossing(G, prev, run, v, e, eOut); return x ? crossCost(x, prefs) : 0; }
+    run.push(prev); cur = prev;
+    if (++guard > 400) return 0;
+  }
 }
 
 /* ---- binary heap ---- */
@@ -572,7 +722,8 @@ function astar(G, src, dst, used, prefs, maxNodes = 400000) {
       let c = ecost[e];
       if (c === Infinity) continue;
       if (used[e]) c *= 6 + 4 * used[e];
-      c += crossPenalty(G, e, v, prefs);
+      c += minorTouchCost(G, e, v, prefs);
+      if (G.majorNode[u] >= BUSY && u !== src) c += exitPenalty(G, u, e, v, src, prefs);
       const ng = gu + c;
       if (stamp[v] !== run || ng < gS[v]) { stamp[v] = run; gS[v] = ng; prevE[v] = e; heap.push(ng + h(v), v); }
     }
@@ -624,7 +775,8 @@ function buildLoop(G, start, brg, r, nWp, prefs) {
 
 /* stats computed from the graph (before dense elevation) */
 function analyseRoute(G, nodes, edges, prefs) {
-  let length = 0, cost = 0, gain = 0, pathLen = 0, majorLen = 0, unpavedLen = 0, extra = 0;
+  let length = 0, cost = 0, gain = 0, pathLen = 0, majorLen = 0, unpavedLen = 0, extra = 0, fastLen = 0, fastMax = 0;
+  const T = fastLimit(prefs) || 60;
   const seen = new Map();
   const names = new Map();
   for (let i = 0; i < edges.length; i++) {
@@ -634,17 +786,22 @@ function analyseRoute(G, nodes, edges, prefs) {
     if (inf.cls === 'path' || inf.cls === 'steps' || inf.hasSidewalk) pathLen += L;
     if (inf.major) majorLen += L;
     if (inf.unpaved) unpavedLen += L;
+    const k = Math.max(inf.kmh, G.beside ? G.beside[e] : 0);
+    if (k >= T) { fastLen += L; if (k > fastMax) fastMax = k; }
     if (inf.name) names.set(inf.name, (names.get(inf.name) || 0) + L);
     const dz = G.elev[nodes[i + 1]] - G.elev[nodes[i]]; if (dz > 0) gain += dz;
   }
   const crossings = [];
+  const busyE = i => G.einfo[edges[i]].danger >= BUSY;
   for (let i = 1; i < nodes.length - 1; i++) {
     const v = nodes[i];
-    if (!G.majorNode[v]) continue;
-    const a = G.einfo[edges[i - 1]], b = G.einfo[edges[i]];
-    if (a.major || b.major) continue;
-    const safe = Math.max(G.nodeSafe[v], a.crossSafe, b.crossSafe);
-    crossings.push({ lat: G.lat[v], lon: G.lon[v], safe });
+    if (G.majorNode[v] < BUSY || busyE(i - 1)) continue; // only start at the point where we step onto the road
+    const run = [v]; let j = i;
+    while (j < edges.length && busyE(j)) { j++; run.push(nodes[j]); }
+    if (j >= nodes.length - 1) break; // route ends on the road
+    const x = evalCrossing(G, nodes[i - 1], run, nodes[j + 1], edges[i - 1], edges[j]);
+    if (x) crossings.push({ lat: G.lat[x.at], lon: G.lon[x.at], safe: x.safe, level: x.level, kmh: x.kmh, name: G.nodeName.get(x.at) || '' });
+    i = j;
   }
   // merge crossings within 30 m (dual carriageways / islands count once)
   const merged = [];
@@ -657,6 +814,7 @@ function analyseRoute(G, nodes, edges, prefs) {
     nodes, edges, length, cost, gridGain: gain,
     overlap: length ? extra / length : 0,
     pathShare: length ? pathLen / length : 0, majorShare: length ? majorLen / length : 0, unpavedShare: length ? unpavedLen / length : 0,
+    fastLen, fastMax,
     crossings: merged, coords: nodes.map(i => [G.lat[i], G.lon[i]]),
     name: [...names].filter(([, l]) => l > 250).sort((x, y) => y[1] - x[1]).map(([n]) => n)[0] || '',
   };
@@ -666,8 +824,14 @@ function scoreRoute(R, L, prefs) {
   const err = Math.abs(R.length - L) / L;
   let s = err * 4 + R.overlap * 3 + (R.cost / R.length - 1) * 1.2;
   const unsafe = R.crossings.filter(c => c.safe < 2).length, safe = R.crossings.length - unsafe;
-  if (prefs.avoidMain) s += unsafe * 0.25 + (prefs.allowSafe ? 0.02 : 0.25) * safe;
-  else s += 0.02 * R.crossings.length;
+  if (prefs.avoidMain) {
+    for (const c of R.crossings) {
+      if (c.safe >= 3 && prefs.allowSafe) s += 0.03;
+      else if (c.safe === 2 && prefs.allowSafe) s += c.kmh >= 80 ? 0.5 : 0.05;
+      else s += c.level >= 3 ? 1.2 : 0.8;
+    }
+  } else s += 0.02 * R.crossings.length;
+  if (fastLimit(prefs)) s += 3 * R.fastLen / Math.max(1, R.length);
   const gpk = R.gridGain / Math.max(1, R.length / 1000);
   if (prefs.terrain === 'flat') s += gpk / 12;
   if (prefs.terrain === 'hilly') s -= gpk / 12;
@@ -827,7 +991,7 @@ async function fetchOSM(area, onBytes) {
    The world is split into fixed squares (~2 km). Each square's paths & streets are downloaded once,
    slimmed down to the tags the router uses, and kept on the phone (IndexedDB) for 30 days.
    A run only needs the squares touching a circle around the start sized to the distance. */
-const TILE_VER = 'v2', TILE_MAX_AGE = 30 * 864e5, TS_LAT = 0.02, TS_LON = 0.03; // ~2.2 km squares
+const TILE_VER = 'v3', TILE_MAX_AGE = 30 * 864e5, TS_LAT = 0.02, TS_LON = 0.03; // ~2.2 km squares
 const tileIJ = (la, lo) => [Math.floor(la / TS_LAT), Math.floor(lo / TS_LON)];
 const tileBox = (i, j) => ({ s: i * TS_LAT, n: (i + 1) * TS_LAT, w: j * TS_LON, e: (j + 1) * TS_LON });
 const tileKey = (i, j) => i + ':' + j;
@@ -842,7 +1006,8 @@ function tilesForCircle(lat, lon, r) {
   return out;
 }
 const KEEP_TAGS = new Set(['highway', 'foot', 'access', 'sidewalk', 'sidewalk:both', 'sidewalk:left', 'sidewalk:right', 'surface', 'tracktype', 'smoothness',
-  'lit', 'footway', 'cycleway', 'path', 'crossing', 'crossing_ref', 'crossing:signals', 'crossing:markings', 'service', 'bicycle', 'name', 'area']);
+  'lit', 'footway', 'cycleway', 'path', 'crossing', 'crossing_ref', 'crossing:signals', 'crossing:markings', 'service', 'bicycle', 'name', 'area',
+  'ref', 'maxspeed', 'maxspeed:forward', 'maxspeed:backward', 'maxspeed:type', 'source:maxspeed', 'zone:maxspeed']);
 function slimTags(t) { const o = {}; for (const k in t) if (KEEP_TAGS.has(k)) o[k] = t[k]; return o; }
 /* split one Overpass answer into per-square records; a way is stored in every square it touches */
 function splitIntoTiles(osm, keys) {
@@ -928,6 +1093,8 @@ const idb = (() => {
     clear: () => run('readwrite', s => s.clear()).catch(() => undefined),
   };
 })();
+// map data saved by an older version lacks speed-limit tags: drop it once
+try { if (localStorage.getItem('lr.tileVer') !== TILE_VER) idb.clear().then(() => { try { localStorage.setItem('lr.tileVer', TILE_VER); } catch {} }); } catch {}
 const tileMem = new Map(), tileInflight = new Map();
 
 /* make sure the given squares are available: memory → phone storage → download (2 requests at a time) */
@@ -1035,7 +1202,7 @@ const store = {
 const OPT_COLORS = ['#f97316', '#2563eb', '#9333ea'];
 const OPT_NAMES = ['A', 'B', 'C'];
 const state = { start: null, G: null, gBox: null, EG: null, opts: [], sel: 0, busy: false };
-const prefs = Object.assign({ terrain: 'any', surface: 'any', avoidMain: true, allowSafe: true, lit: false, avoidSteps: false, dist: 10, pace: '5:00' }, store.get('prefs', {}));
+const prefs = Object.assign({ terrain: 'any', surface: 'any', avoidMain: true, allowSafe: true, fast: '80', lit: false, avoidSteps: false, dist: 10, pace: '5:00' }, store.get('prefs', {}));
 const isMobile = () => !window.matchMedia('(min-width:960px)').matches;
 
 const map = L.map('map', { zoomControl: !('ontouchstart' in window) }).setView([51.505, -0.09], 13);
@@ -1096,7 +1263,8 @@ function savePrefs() { store.set('prefs', prefs); paintPrefSummary(); }
 function paintPrefSummary() {
   const t = { flat: 'Flat', any: 'Any terrain', hilly: 'Hilly' }[prefs.terrain], s = { paved: 'Paved', any: 'Any surface', trails: 'Trails' }[prefs.surface];
   const bits = [t, s];
-  if (prefs.avoidMain) bits.push('avoid main roads');
+  if (prefs.avoidMain) bits.push('avoid busy crossings');
+  if (prefs.fast !== 'any') bits.push(`no ${prefs.fast}+ km/h roads`);
   if (prefs.lit) bits.push('lit');
   if (prefs.avoidSteps) bits.push('no steps');
   bits.push(prefs.pace + '/km');
@@ -1108,7 +1276,7 @@ function bindSeg(name) {
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs[name] = b.dataset.v; paint(); savePrefs(); });
   paint();
 }
-bindSeg('terrain'); bindSeg('surface');
+bindSeg('terrain'); bindSeg('surface'); bindSeg('fast');
 for (const id of ['avoidMain', 'allowSafe', 'lit', 'avoidSteps']) {
   const el = $('#' + id); el.checked = !!prefs[id];
   el.onchange = () => { prefs[id] = el.checked; $('#allowSafe').disabled = !prefs.avoidMain; savePrefs(); };
@@ -1202,12 +1370,13 @@ async function generate() {
   try {
     await ensureGraph(L);
     const G = state.G;
-    computeCosts(G, { ...prefs });
+    const rp = { ...prefs, L };
+    computeCosts(G, rp);
     const big = Math.max(...G.compSize);
     const start = nearestNode(G, state.start[0], state.start[1], 600, i => G.compSize[G.comp[i]] >= Math.min(500, big * 0.3));
     if (start < 0) throw new Error('No path or street within 600 m of the start point.');
     setStatus('Designing loops…'); setProgress(0.35); await tick();
-    const cands = await generateCandidates(G, start, L, { ...prefs }, { count: 10, tick, onProgress: p => setProgress(0.35 + p * 0.5) });
+    const cands = await generateCandidates(G, start, L, rp, { count: 10, tick, onProgress: p => setProgress(0.35 + p * 0.5) });
     if (!cands.length) throw new Error("Couldn't make a loop of that length here — try another distance or start point.");
     // prefer loops within ~7% of the asked distance, then the rest by score
     const near = cands.filter(c => Math.abs(c.err) <= 0.07), far = cands.filter(c => Math.abs(c.err) > 0.07);
@@ -1299,7 +1468,8 @@ function drawRoutes(fit) {
   }
   for (const x of c.crossings) {
     const xc = x.safe >= 3 ? '#16a34a' : x.safe === 2 ? '#d97706' : '#dc2626';
-    const label = x.safe >= 3 ? 'Crossing with lights' : x.safe === 2 ? 'Zebra / marked crossing' : 'Main road crossing (no mapped crossing)';
+    const road = [x.name, x.kmh ? `${x.kmh} km/h` : ''].filter(Boolean).join(', ');
+    const label = (x.safe >= 3 ? 'Crossing with lights' : x.safe === 2 ? 'Zebra / marked crossing' : 'Busy road, no mapped crossing') + (road ? ` · ${road}` : '');
     L.marker([x.lat, x.lon], { icon: L.divIcon({ className: '', html: `<div class="xIcon" style="background:${xc}"></div>`, iconSize: [12, 12], iconAnchor: [6, 6] }) }).bindTooltip(label).addTo(routeLayer);
   }
   if (fit) map.fitBounds(L.latLngBounds(all), { padding: [24, 24] });
@@ -1316,8 +1486,10 @@ function renderSelected() {
   $('#minor').textContent = P.none ? 'Elevation unavailable right now — time shown is for flat ground.' : `Lowest ${Math.round(S.min)} m · Highest ${Math.round(S.max)} m · Steepest ${(Math.abs(S.maxGrade) * 100).toFixed(1)}% · Descent ${Math.round(S.down)} m`;
   const unsafe = c.crossings.filter(x => x.safe < 2).length, safe = c.crossings.length - unsafe;
   const chips = [[`${Math.round(c.pathShare * 100)}% paths / mapped pavements`, 'good']];
-  if (c.majorShare > 0.02) chips.push([`${Math.round(c.majorShare * 100)}% beside main roads`, 'warn']);
-  chips.push(unsafe ? [`${unsafe} unmarked main-road crossing${unsafe > 1 ? 's' : ''}`, 'bad'] : ['No unmarked main-road crossings', 'good']);
+  if (c.majorShare > 0.02) chips.push([`${Math.round(c.majorShare * 100)}% along main roads`, 'warn']);
+  if (c.fastLen >= 50) chips.push([`${(c.fastLen / 1000).toFixed(1)} km on or beside ${c.fastMax} km/h roads`, c.fastMax >= 80 ? 'bad' : 'warn']);
+  else if (prefs.fast !== 'any') chips.push([`Nothing beside ${prefs.fast}+ km/h roads`, 'good']);
+  chips.push(unsafe ? [`${unsafe} busy-road crossing${unsafe > 1 ? 's' : ''} without a mapped crossing`, 'bad'] : ['No unmarked busy-road crossings', 'good']);
   if (safe) chips.push([`${safe} zebra/light crossing${safe > 1 ? 's' : ''}`, '']);
   chips.push([c.overlap < 0.05 ? 'No doubling back' : `${Math.round(c.overlap * 100)}% repeated`, c.overlap < 0.05 ? 'good' : 'warn']);
   if (c.unpavedShare > 0.05) chips.push([`${Math.round(c.unpavedShare * 100)}% unpaved`, '']);
