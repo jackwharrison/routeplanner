@@ -1,7 +1,7 @@
 {
-  "name": "Loop Runner",
-  "short_name": "Loop Runner",
-  "description": "Generate running loops on paths and pavements and export GPX for Garmin.",
+  "name": "Loop Finder",
+  "short_name": "Loop Finder",
+  "description": "Generate running and cycling loops from your door and export GPX for Garmin.",
   "lang": "en",
   "id": "./",
   "start_url": "./",
