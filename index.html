@@ -276,7 +276,7 @@
     Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass ·
     Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, AWS Open Data) &amp; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.
     Routes are generated automatically — use your judgement on the road.
-    <div class="ver">Loop Runner v1.3 · updated 8 Dec 2026</div>
+    <div class="ver">Loop Runner v1.4 · updated 8 Dec 2026</div>
   </footer>
 </div>
 
@@ -1616,11 +1616,13 @@ function drawRoutes(fit) {
   L.polyline(c.coords, { color: col, weight: 5.5, interactive: false }).addTo(routeLayer);
   const P = c.profile;
   const pointAt = d => { const pts = P.pts; const k = Math.min(pts.length - 1, Math.max(0, Math.round(d / (P.total / (pts.length - 1))))); return pts[k]; };
-  for (let km = 1; km * 1000 < P.total - 150; km++) {
+  const ride = c.mode === 'ride';
+  if (!ride) for (let km = 1; km * 1000 < P.total - 150; km++) {
     const p = pointAt(km * 1000);
     L.marker([p.lat, p.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="kmIcon" style="--c:${col}">${km}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(routeLayer);
   }
-  for (let d = 500; d < P.total - 100; d += 1000) {
+  const arrowStep = ride ? 5000 : 1000; // rides: a direction arrow every 5 km, no km numbers
+  for (let d = arrowStep / 2; d < P.total - 100; d += arrowStep) {
     const a = pointAt(d - 30), b = pointAt(d + 30), brg = bearing(a.lat, a.lon, b.lat, b.lon);
     L.marker([a.lat, a.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="arrowIcon" style="transform:rotate(${brg - 90}deg)">➤</div>`, iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(routeLayer);
   }
