@@ -2,7 +2,7 @@
 // App files: network first (so updates pushed to GitHub show up), cached copy as fallback.
 // Terrain (elevation) tiles never change, so they're kept on the phone and reused.
 // Map data, map tiles, search and Open-Meteo always go straight to the network.
-const CACHE = 'loop-runner-v5';
+const CACHE = 'loop-runner-v6';
 const DEM_CACHE = 'loop-runner-terrain';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',

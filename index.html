@@ -134,6 +134,7 @@
 
   footer{font-size:11.5px;color:var(--muted);line-height:1.5;padding:0 4px}
   footer a{color:inherit}
+  footer .ver{margin-top:6px;font-weight:700}
 
   /* map icons */
   .kmIcon{background:#fff;border:2px solid var(--c,#0f172a);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font:700 11px system-ui;color:#0f172a}
@@ -172,10 +173,6 @@
     <div id="installHelp" class="hint" hidden></div>
 
     <div class="card stack">
-      <div class="startrow">
-        <input id="q" type="text" placeholder="Start: search a place or postcode" autocomplete="off" enterkeyhint="search">
-        <button id="searchBtn" class="btn">Go</button>
-      </div>
       <button id="gpsBtn" class="btn wide">📍 Use my location</button>
       <div class="hint" id="startHint">…or tap the map to drop a start pin.</div>
 
@@ -248,8 +245,9 @@
 
   <footer>
     Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass ·
-    Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, AWS Open Data) &amp; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Search: Nominatim.
+    Elevation: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen, AWS Open Data) &amp; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.
     Routes are generated automatically — use your judgement on the road.
+    <div class="ver">Loop Runner v1.2 · updated 8 Dec 2026</div>
   </footer>
 </div>
 
@@ -1237,26 +1235,12 @@ function locate(then) {
     setStart(p.coords.latitude, p.coords.longitude, `your location (±${Math.round(p.coords.accuracy)} m)`);
     setStatus('');
     if (then) then();
-  }, err => setStatus(err.code === 1 ? 'Location permission denied — search or tap the map instead.' : 'Couldn’t get your location.', true),
+  }, err => setStatus(err.code === 1 ? 'Location permission denied — tap the map to set your start instead.' : 'Couldn’t get your location.', true),
   { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 $('#gpsBtn').onclick = () => locate();
 $('#locBtn').onclick = () => locate();
 
-async function search() {
-  const q = $('#q').value.trim(); if (!q) return;
-  $('#q').blur();
-  setStatus('Searching…');
-  try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': navigator.language || 'en' } });
-    const j = await res.json();
-    if (!j.length) { setStatus('No match found.', true); return; }
-    setStart(+j[0].lat, +j[0].lon, j[0].display_name.split(',').slice(0, 2).join(','));
-    setStatus('');
-  } catch { setStatus('Search failed — check your connection.', true); }
-}
-$('#searchBtn').onclick = search;
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
 
 /* ---------- controls ---------- */
 function savePrefs() { store.set('prefs', prefs); paintPrefSummary(); }
@@ -1362,7 +1346,7 @@ async function generate() {
   if (!state.start) {
     // no start yet: use current location, then carry on
     if (navigator.geolocation) { locate(generate); return; }
-    setStatus('Set a start point first: search, or tap the map.', true); return;
+    setStatus('Set a start point first: use your location, or tap the map.', true); return;
   }
   if (!parsePace(prefs.pace)) { setStatus('Pace should look like 5:00', true); return; }
   state.busy = true; $('#genBtn').disabled = true; $('#againBtn').disabled = true;
